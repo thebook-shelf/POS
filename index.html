@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Bookshelf - Complete POS System</title>
+    <title>The Bookshelf - POS System</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -46,10 +46,7 @@
             background: #dc3545; color: white; padding: 2px 6px;
             border-radius: 10px; font-size: 10px; font-weight: bold; z-index: 10;
         }
-        .cart-discount-input {
-            width: 60px; padding: 2px 4px; font-size: 12px;
-            border: 1px solid #ccc; border-radius: 3px;
-        }
+        .cart-discount-input { width: 60px; padding: 2px 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; }
         .editing-mode { background: #fff3cd !important; border: 2px solid #ffc107; }
         .member-card {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -87,6 +84,30 @@
             color: #856404; padding: 8px; border-radius: 4px;
             font-size: 12px; margin-top: 5px;
         }
+        /* Customer Card Styles */
+        .customer-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            transition: 0.3s;
+            border-left: 5px solid #0d6efd;
+            height: 100%;
+        }
+        .customer-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+        }
+        .customer-card.guest { border-left-color: #17a2b8; }
+        .customer-type-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-member { background: #0d6efd; color: white; }
+        .badge-guest { background: #17a2b8; color: white; }
         @media print {
             body * { visibility: hidden; }
             .receipt-box, .receipt-box * { visibility: visible; }
@@ -110,9 +131,9 @@
     <div class="nav-item-custom active" onclick="showPage('dashboard', this)"><i class="bi bi-speedometer2"></i> Dashboard</div>
     <div class="nav-item-custom" onclick="showPage('pos', this)"><i class="bi bi-cart-check"></i> POS Billing</div>
     <div class="nav-item-custom" onclick="showPage('inventory', this)"><i class="bi bi-box-seam"></i> Inventory</div>
-    <div class="nav-item-custom" onclick="showPage('members', this)"><i class="bi bi-people"></i> Members</div>
+    <div class="nav-item-custom" onclick="showPage('customers', this)"><i class="bi bi-people-fill"></i> Customers</div>
     <div class="nav-item-custom" onclick="showPage('promotions', this)"><i class="bi bi-gift"></i> Promotions</div>
-    <div class="nav-item-custom" onclick="showPage('suppliers', this)"><i class="bi bi-truck"></i> Suppliers & Purchase</div>
+    <div class="nav-item-custom" onclick="showPage('suppliers', this)"><i class="bi bi-truck"></i> Suppliers</div>
     <div class="nav-item-custom" onclick="showPage('expenses', this)"><i class="bi bi-cash-stack"></i> Expenses</div>
     <div class="nav-item-custom" onclick="showPage('reports', this)"><i class="bi bi-graph-up"></i> Reports</div>
     <div class="nav-item-custom" onclick="showPage('history', this)"><i class="bi bi-clock-history"></i> Sales History</div>
@@ -129,13 +150,13 @@
             <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-primary bg-opacity-10 text-primary me-3"><i class="bi bi-cart-check"></i></div><div><div class="text-muted small">Today's Sales</div><h4 class="mb-0" id="todaySales">Rs. 0</h4></div></div></div></div>
             <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-success bg-opacity-10 text-success me-3"><i class="bi bi-receipt"></i></div><div><div class="text-muted small">Total Bills</div><h4 class="mb-0" id="totalBills">0</h4></div></div></div></div>
             <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-box-seam"></i></div><div><div class="text-muted small">Total Products</div><h4 class="mb-0" id="totalProducts">0</h4></div></div></div></div>
-            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-info bg-opacity-10 text-info me-3"><i class="bi bi-people"></i></div><div><div class="text-muted small">Total Members</div><h4 class="mb-0" id="totalMembers">0</h4></div></div></div></div>
+            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-info bg-opacity-10 text-info me-3"><i class="bi bi-people"></i></div><div><div class="text-muted small">Total Customers</div><h4 class="mb-0" id="totalCustomers">0</h4></div></div></div></div>
         </div>
         <div class="row g-3 mb-4">
-            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-danger bg-opacity-10 text-danger me-3"><i class="bi bi-exclamation-triangle"></i></div><div><div class="text-muted small">Low Stock Items</div><h4 class="mb-0" id="lowStock">0</h4></div></div></div></div>
-            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-secondary bg-opacity-10 text-secondary me-3"><i class="bi bi-cash-stack"></i></div><div><div class="text-muted small">Total Expenses</div><h4 class="mb-0" id="dashExpenses">Rs. 0</h4></div></div></div></div>
+            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-danger bg-opacity-10 text-danger me-3"><i class="bi bi-exclamation-triangle"></i></div><div><div class="text-muted small">Low Stock</div><h4 class="mb-0" id="lowStock">0</h4></div></div></div></div>
+            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-secondary bg-opacity-10 text-secondary me-3"><i class="bi bi-cash-stack"></i></div><div><div class="text-muted small">Expenses</div><h4 class="mb-0" id="dashExpenses">Rs. 0</h4></div></div></div></div>
             <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-success bg-opacity-10 text-success me-3"><i class="bi bi-graph-up"></i></div><div><div class="text-muted small">Net Profit</div><h4 class="mb-0" id="dashProfit">Rs. 0</h4></div></div></div></div>
-            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-star"></i></div><div><div class="text-muted small">Total Points Earned</div><h4 class="mb-0" id="totalPointsEarned">0</h4></div></div></div></div>
+            <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center"><div class="stat-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-star"></i></div><div><div class="text-muted small">Points Earned</div><h4 class="mb-0" id="totalPointsEarned">0</h4></div></div></div></div>
         </div>
         <div class="row g-3">
             <div class="col-md-8"><div class="card"><div class="card-header bg-white"><h5 class="mb-0">Last 7 Days Sales</h5></div><div class="card-body"><canvas id="salesChart"></canvas></div></div></div>
@@ -148,46 +169,37 @@
         <h3 class="mb-4"><i class="bi bi-cart-check"></i> POS Billing</h3>
         <div class="row">
             <div class="col-md-8">
-                <input type="text" id="searchBook" class="form-control mb-3" placeholder="Search by Title, Author, ISBN or Category..." onkeyup="renderPOSBooks()">
+                <input type="text" id="searchBook" class="form-control mb-3" placeholder="Search..." onkeyup="renderPOSBooks()">
                 <div class="row" id="posBooksList"></div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-light">
                     <div class="card-header bg-primary text-white"><h5 class="mb-0"><i class="bi bi-receipt"></i> Current Bill</h5></div>
                     <div class="card-body" style="max-height: 450px; overflow-y: auto;">
-                        
-                        <!-- MEMBER CODE -->
                         <div class="mb-3 p-2 bg-white rounded border">
                             <label class="form-label fw-bold small mb-1"><i class="bi bi-person-badge"></i> Member Code</label>
                             <div class="input-group input-group-sm">
-                                <input type="text" id="memberCodeInput" class="form-control text-uppercase" placeholder="e.g., TBS-AB3X9K" oninput="this.value=this.value.toUpperCase()">
+                                <input type="text" id="memberCodeInput" class="form-control text-uppercase" placeholder="TBS-XXXXXX" oninput="this.value=this.value.toUpperCase()">
                                 <button class="btn btn-success" onclick="applyMemberCode()"><i class="bi bi-check-lg"></i></button>
                             </div>
                             <div id="appliedMemberInfo"></div>
                         </div>
-                        
-                        <!-- GUEST CUSTOMER (Non-Member) -->
                         <div class="mb-3 p-2 bg-white rounded border">
-                            <label class="form-label fw-bold small mb-1"><i class="bi bi-person"></i> Guest Customer (Non-Member)</label>
+                            <label class="form-label fw-bold small mb-1"><i class="bi bi-person"></i> Guest Customer</label>
                             <div class="input-group input-group-sm">
-                                <input type="text" id="guestPhoneInput" class="form-control" placeholder="Enter phone number" maxlength="10">
+                                <input type="text" id="guestPhoneInput" class="form-control" placeholder="Phone number" maxlength="10">
                                 <button class="btn btn-info text-white" onclick="applyGuestCustomer()"><i class="bi bi-check-lg"></i></button>
                             </div>
-                            <small class="text-muted">Guest customers can earn & redeem loyalty points</small>
                             <div id="appliedGuestInfo"></div>
                         </div>
-                        
-                        <!-- PROMOTION -->
                         <div class="mb-3 p-2 bg-white rounded border">
-                            <label class="form-label fw-bold small mb-1"><i class="bi bi-gift"></i> Promotion (Walk-in Only)</label>
+                            <label class="form-label fw-bold small mb-1"><i class="bi bi-gift"></i> Promotion</label>
                             <select id="promotionSelect" class="form-select form-select-sm" onchange="applyPromotion()">
                                 <option value="">-- No Promotion --</option>
                             </select>
                             <div id="appliedPromotionInfo"></div>
                             <div id="promotionNotice"></div>
                         </div>
-                        
-                        <!-- LOYALTY POINTS -->
                         <div class="mb-3 p-2 bg-white rounded border" id="pointsSection" style="display:none;">
                             <label class="form-label fw-bold small mb-1"><i class="bi bi-star"></i> Loyalty Points</label>
                             <div id="pointsInfo"></div>
@@ -198,25 +210,14 @@
                             </div>
                             <div id="redeemedPointsInfo"></div>
                         </div>
-                        
-                        <div id="cartItems">
-                            <p class="text-muted text-center">Cart is empty</p>
-                        </div>
+                        <div id="cartItems"><p class="text-muted text-center">Cart is empty</p></div>
                     </div>
                     <div class="card-footer">
                         <div class="d-flex justify-content-between mb-2"><strong>Subtotal:</strong><span id="subtotal">Rs. 0</span></div>
-                        <div class="d-flex justify-content-between mb-1 text-danger small" id="itemDiscountRow" style="display:none;">
-                            <span>Item Discounts:</span><span id="itemDiscountTotal">- Rs. 0</span>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1 text-primary small" id="memberDiscountRow" style="display:none;">
-                            <span id="memberDiscountLabel">Member Discount:</span><span id="memberDiscountTotal">- Rs. 0</span>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1 text-success small" id="promotionDiscountRow" style="display:none;">
-                            <span id="promotionDiscountLabel">Promotion:</span><span id="promotionDiscountTotal">- Rs. 0</span>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1 text-warning small" id="pointsDiscountRow" style="display:none;">
-                            <span>Points Redeemed:</span><span id="pointsDiscountTotal">- Rs. 0</span>
-                        </div>
+                        <div class="d-flex justify-content-between mb-1 text-danger small" id="itemDiscountRow" style="display:none;"><span>Item Discounts:</span><span id="itemDiscountTotal">- Rs. 0</span></div>
+                        <div class="d-flex justify-content-between mb-1 text-primary small" id="memberDiscountRow" style="display:none;"><span id="memberDiscountLabel">Member Discount:</span><span id="memberDiscountTotal">- Rs. 0</span></div>
+                        <div class="d-flex justify-content-between mb-1 text-success small" id="promotionDiscountRow" style="display:none;"><span id="promotionDiscountLabel">Promotion:</span><span id="promotionDiscountTotal">- Rs. 0</span></div>
+                        <div class="d-flex justify-content-between mb-1 text-warning small" id="pointsDiscountRow" style="display:none;"><span>Points Redeemed:</span><span id="pointsDiscountTotal">- Rs. 0</span></div>
                         <div class="input-group mb-2">
                             <span class="input-group-text">Bill Discount (%)</span>
                             <input type="number" class="form-control" id="discountInput" value="0" min="0" max="100" onkeyup="calculateTotal()">
@@ -230,9 +231,7 @@
                             </div>
                         </div>
                         <div class="d-flex justify-content-between mb-2"><h5>Grand Total:</h5><h5 class="text-success" id="grandTotal">Rs. 0</h5></div>
-                        <div class="d-flex justify-content-between mb-3 text-info small" id="pointsEarnedRow" style="display:none;">
-                            <span>Points to Earn:</span><span id="pointsEarned">0 pts</span>
-                        </div>
+                        <div class="d-flex justify-content-between mb-3 text-info small" id="pointsEarnedRow" style="display:none;"><span>Points to Earn:</span><span id="pointsEarned">0 pts</span></div>
                         <button class="btn btn-success w-100" onclick="checkout()"><i class="bi bi-cash-coin"></i> Checkout & Print</button>
                     </div>
                 </div>
@@ -310,15 +309,45 @@
         </div>
     </div>
     
-    <!-- MEMBERS -->
-    <div id="members" class="page-section">
-        <h3 class="mb-4"><i class="bi bi-people"></i> Membership Management</h3>
+    <!-- ============ CUSTOMERS SECTION (NEW) ============ -->
+    <div id="customers" class="page-section">
+        <h3 class="mb-4"><i class="bi bi-people-fill"></i> Customers Management</h3>
+        
+        <!-- Export Buttons -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-1"><i class="bi bi-download text-primary"></i> Export Customer Data</h5>
+                        <p class="text-muted small mb-0">Download customer data as CSV file to upload in Google Sheets. Website le yo data use garera customer details dekhauunchha.</p>
+                    </div>
+                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                        <button class="btn btn-success me-2" onclick="exportCustomersCSV()">
+                            <i class="bi bi-filetype-csv"></i> Download CSV
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="exportPurchaseHistoryCSV()">
+                            <i class="bi bi-clock-history"></i> Sales CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tabs -->
         <ul class="nav nav-tabs mb-3">
-            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#membersTab">Members</button></li>
-            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#typesTab">Membership Types</button></li>
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#allCustomersTab">All Customers</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#membersTab">Members Only</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#guestsTab">Guests Only</button></li>
         </ul>
+        
         <div class="tab-content">
-            <div class="tab-pane fade show active" id="membersTab">
+            <!-- All Customers -->
+            <div class="tab-pane fade show active" id="allCustomersTab">
+                <div class="row g-3" id="allCustomersList"></div>
+            </div>
+            
+            <!-- Members Only -->
+            <div class="tab-pane fade" id="membersTab">
                 <div class="card mb-3">
                     <div class="card-header bg-white"><h5 class="mb-0" id="memberFormTitle">Add New Member</h5></div>
                     <div class="card-body">
@@ -335,26 +364,13 @@
                 </div>
                 <div class="row g-3" id="membersList"></div>
             </div>
-            <div class="tab-pane fade" id="typesTab">
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h6>Add Custom Membership Type</h6>
-                        <div class="row g-2">
-                            <div class="col-md-4"><input type="text" id="typeName" class="form-control" placeholder="Type Name (e.g., VIP)"></div>
-                            <div class="col-md-3"><input type="number" id="typeDiscount" class="form-control" placeholder="Discount %" min="0" max="100"></div>
-                            <div class="col-md-3"><button class="btn btn-primary w-100" onclick="addMembershipType()">Add Type</button></div>
-                        </div>
-                        <small class="text-muted mt-2 d-block">Default types: Regular (0%), Silver (5%), Gold (10%), Platinum (15%)</small>
-                    </div>
+            
+            <!-- Guests Only -->
+            <div class="tab-pane fade" id="guestsTab">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Guest customers automatically create hunchhan jab uniharule phone number enter garera purchase garchhan.
                 </div>
-                <div class="card">
-                    <div class="card-body">
-                        <table class="table table-bordered">
-                            <thead class="table-secondary"><tr><th>Type Name</th><th>Discount %</th><th>Members Count</th><th>Action</th></tr></thead>
-                            <tbody id="typesTable"></tbody>
-                        </table>
-                    </div>
-                </div>
+                <div class="row g-3" id="guestsList"></div>
             </div>
         </div>
     </div>
@@ -363,13 +379,13 @@
     <div id="promotions" class="page-section">
         <h3 class="mb-4"><i class="bi bi-gift"></i> Promotions & Campaigns</h3>
         <div class="alert alert-warning">
-            <i class="bi bi-info-circle"></i> <strong>Note:</strong> Promotions are only applicable for walk-in (non-member) customers. Members get their own membership discount.
+            <i class="bi bi-info-circle"></i> <strong>Note:</strong> Promotions walk-in customers ko lagi matra. Members le afno membership discount pauchhan.
         </div>
         <div class="card mb-3">
             <div class="card-header bg-white"><h5 class="mb-0" id="promoFormTitle">Create New Promotion</h5></div>
             <div class="card-body">
                 <div class="row g-2">
-                    <div class="col-md-3"><label class="small">Promotion Name *</label><input type="text" id="promoName" class="form-control" placeholder="e.g., New Year Sale 2026"></div>
+                    <div class="col-md-3"><label class="small">Promotion Name *</label><input type="text" id="promoName" class="form-control" placeholder="e.g., New Year Sale"></div>
                     <div class="col-md-2"><label class="small">Type</label>
                         <select id="promoType" class="form-control">
                             <option value="percentage">Percentage (%)</option>
@@ -379,12 +395,11 @@
                     <div class="col-md-2"><label class="small">Value *</label><input type="number" id="promoValue" class="form-control" placeholder="20" min="0"></div>
                     <div class="col-md-2"><label class="small">Start Date *</label><input type="date" id="promoStartDate" class="form-control"></div>
                     <div class="col-md-2"><label class="small">End Date *</label><input type="date" id="promoEndDate" class="form-control"></div>
-                    <div class="col-md-2"><label class="small">Min. Purchase (Rs.)</label><input type="number" id="promoMinPurchase" class="form-control" placeholder="0" min="0"></div>
+                    <div class="col-md-2"><label class="small">Min. Purchase</label><input type="number" id="promoMinPurchase" class="form-control" placeholder="0" min="0"></div>
                     <div class="col-md-1 d-flex align-items-end">
                         <button class="btn btn-primary w-100" id="addPromoBtn" onclick="savePromotion()"><i class="bi bi-plus-lg"></i></button>
                     </div>
                 </div>
-                <small class="text-muted mt-2 d-block">Example: "Dashain Special - 20% off" ya "Christmas - Rs. 500 off on Rs. 2000+"</small>
             </div>
         </div>
         <div class="row g-3" id="promotionsList"></div>
@@ -494,45 +509,47 @@
                     <div class="col-md-3">
                         <label class="small">Earn Rate (Rs. per point)</label>
                         <input type="number" id="pointsEarnRate" class="form-control" value="100" min="1">
-                        <small class="text-muted">1 point per Rs. 100 spent</small>
                     </div>
                     <div class="col-md-3">
                         <label class="small">Redeem Rate (Points per Rs.)</label>
                         <input type="number" id="pointsRedeemRate" class="form-control" value="1" min="1">
-                        <small class="text-muted">1 point = Rs. 1 discount</small>
                     </div>
                     <div class="col-md-2">
                         <label class="small">Min. Points (Member)</label>
                         <input type="number" id="pointsMemberMinRedeem" class="form-control" value="50" min="1">
-                        <small class="text-muted">Default: 50</small>
                     </div>
                     <div class="col-md-2">
                         <label class="small">Min. Points (Guest)</label>
                         <input type="number" id="pointsGuestMinRedeem" class="form-control" value="100" min="1">
-                        <small class="text-muted">Default: 100</small>
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
                         <button class="btn btn-primary w-100" onclick="savePointsSettings()"><i class="bi bi-check-lg"></i> Save</button>
                     </div>
                 </div>
-                <div class="alert alert-info mt-3 mb-0 small">
-                    <i class="bi bi-info-circle"></i> <strong>Note:</strong> Members need minimum <strong>50 points</strong> to redeem, while Guest customers need minimum <strong>100 points</strong>.
-                </div>
             </div>
         </div>
         
-        <div class="alert alert-info">
-            <h5><i class="bi bi-info-circle"></i> Auto Backup Information</h5>
-            <p class="mb-2">Yo system le <strong>daily auto backup</strong> garchha.</p>
-            <p class="mb-0"><strong>Last Backup:</strong> <span id="lastBackupInfo" class="fw-bold">Never</span></p>
+        <!-- Google Apps Script URL Configuration -->
+        <div class="card mb-3 border-success">
+            <div class="card-header bg-success text-white"><h5 class="mb-0"><i class="bi bi-link-45deg"></i> Google Apps Script Integration</h5></div>
+            <div class="card-body">
+                <p class="mb-2">Website le customer data Google Sheets bata fetch garna ko lagi Apps Script URL chahincha.</p>
+                <label class="small fw-bold">Apps Script Web App URL:</label>
+                <div class="input-group mb-2">
+                    <input type="text" id="appsScriptUrl" class="form-control" placeholder="https://script.google.com/macros/s/XXXXX/exec">
+                    <button class="btn btn-success" onclick="saveAppsScriptUrl()"><i class="bi bi-check-lg"></i> Save</button>
+                </div>
+                <small class="text-muted">Yo URL Settings page ma Google Apps Script deploy garepachi paunchha.</small>
+            </div>
         </div>
+        
         <div class="row g-3">
             <div class="col-md-6">
                 <div class="card">
                     <div class="card-header bg-white"><h5 class="mb-0"><i class="bi bi-download"></i> Manual Backup</h5></div>
                     <div class="card-body">
                         <p>Download all your data as a JSON file.</p>
-                        <button class="btn btn-primary" onclick="exportData()"><i class="bi bi-download"></i> Download Backup Now</button>
+                        <button class="btn btn-primary" onclick="exportData()"><i class="bi bi-download"></i> Download Backup</button>
                     </div>
                 </div>
             </div>
@@ -561,7 +578,7 @@
                         <p><strong>The Bookshelf POS</strong></p>
                         <p class="small mb-0">Books, Gifts & More</p>
                         <p class="small mb-0">PAN No: 1234678</p>
-                        <p class="small text-muted mb-0 mt-2">Version 8.0 - Separate Min Points for Member & Guest</p>
+                        <p class="small text-muted mb-0 mt-2">Version 10.0 - With Google Sheets Integration</p>
                     </div>
                 </div>
             </div>
@@ -602,21 +619,9 @@ let membershipTypes = JSON.parse(localStorage.getItem('pos_membership_types')) |
     { id: 4, name: 'Platinum', discount: 15, isDefault: true }
 ];
 let promotions = JSON.parse(localStorage.getItem('pos_promotions')) || [];
-// CHANGED: Separate min points for member and guest
 let pointsSettings = JSON.parse(localStorage.getItem('pos_points_settings')) || {
-    earnRate: 100,
-    redeemRate: 1,
-    memberMinRedeem: 50,
-    guestMinRedeem: 100
+    earnRate: 100, redeemRate: 1, memberMinRedeem: 50, guestMinRedeem: 100
 };
-// Backward compatibility: if old format exists, convert it
-if (pointsSettings.minRedeem && !pointsSettings.memberMinRedeem) {
-    pointsSettings.memberMinRedeem = pointsSettings.minRedeem;
-    pointsSettings.guestMinRedeem = 100;
-    delete pointsSettings.minRedeem;
-    saveData();
-}
-
 let currentThumbData = null;
 let editingBookId = null;
 let editingMemberId = null;
@@ -639,33 +644,6 @@ function saveData() {
     localStorage.setItem('pos_points_settings', JSON.stringify(pointsSettings));
 }
 
-// Helper function to get current min redeem based on customer type
-function getCurrentMinRedeem() {
-    if (appliedMember) return pointsSettings.memberMinRedeem;
-    if (appliedGuest) return pointsSettings.guestMinRedeem;
-    return 0;
-}
-
-// ==================== AUTO BACKUP ====================
-function checkAutoBackup() {
-    const lastBackup = localStorage.getItem('last_backup_date');
-    const today = new Date().toISOString().slice(0, 10);
-    if (lastBackup !== today) {
-        setTimeout(() => {
-            if (books.length > 0 || salesHistory.length > 0) {
-                exportData(true);
-            }
-        }, 2000);
-    }
-    updateBackupInfo();
-}
-
-function updateBackupInfo() {
-    const lastBackup = localStorage.getItem('last_backup_date');
-    const info = document.getElementById('lastBackupInfo');
-    if (info) info.innerText = lastBackup ? lastBackup : 'Never';
-}
-
 // ==================== NAVIGATION ====================
 function showPage(pageId, element) {
     document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
@@ -678,242 +656,272 @@ function showPage(pageId, element) {
     if (pageId === 'suppliers') { renderSuppliers(); renderPurchaseHistory(); loadPurchaseDropdowns(); }
     if (pageId === 'expenses') renderExpenses();
     if (pageId === 'history') renderHistory();
-    if (pageId === 'settings') { updateBackupInfo(); loadPointsSettings(); }
-    if (pageId === 'members') { renderMembers(); loadMemberTypeDropdown(); renderMemberTypes(); }
+    if (pageId === 'settings') loadPointsSettings();
+    if (pageId === 'customers') { renderAllCustomers(); renderMembers(); renderGuests(); loadMemberTypeDropdown(); }
     if (pageId === 'promotions') renderPromotions();
     if (pageId === 'pos') loadPromotionDropdown();
 }
 
-// ==================== POINTS SETTINGS ====================
-function loadPointsSettings() {
-    document.getElementById('pointsEarnRate').value = pointsSettings.earnRate;
-    document.getElementById('pointsRedeemRate').value = pointsSettings.redeemRate;
-    document.getElementById('pointsMemberMinRedeem').value = pointsSettings.memberMinRedeem;
-    document.getElementById('pointsGuestMinRedeem').value = pointsSettings.guestMinRedeem;
-}
-
-function savePointsSettings() {
-    pointsSettings.earnRate = parseInt(document.getElementById('pointsEarnRate').value) || 100;
-    pointsSettings.redeemRate = parseInt(document.getElementById('pointsRedeemRate').value) || 1;
-    pointsSettings.memberMinRedeem = parseInt(document.getElementById('pointsMemberMinRedeem').value) || 50;
-    pointsSettings.guestMinRedeem = parseInt(document.getElementById('pointsGuestMinRedeem').value) || 100;
-    saveData();
-    alert('✅ Points settings saved!\n\n• Member Min: ' + pointsSettings.memberMinRedeem + ' points\n• Guest Min: ' + pointsSettings.guestMinRedeem + ' points');
-}
-
-// ==================== PROMOTIONS ====================
-function savePromotion() {
-    const name = document.getElementById('promoName').value.trim();
-    const type = document.getElementById('promoType').value;
-    const value = parseFloat(document.getElementById('promoValue').value);
-    const startDate = document.getElementById('promoStartDate').value;
-    const endDate = document.getElementById('promoEndDate').value;
-    const minPurchase = parseFloat(document.getElementById('promoMinPurchase').value) || 0;
-
-    if (!name || isNaN(value) || !startDate || !endDate) {
-        alert("Please fill all required fields!");
-        return;
+// ==================== CSV EXPORT FUNCTIONS ====================
+function escapeCSV(value) {
+    if (value === null || value === undefined) return '';
+    const str = String(value);
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return '"' + str.replace(/"/g, '""') + '"';
     }
+    return str;
+}
 
-    if (editingPromoId) {
-        const promo = promotions.find(p => p.id === editingPromoId);
-        if (promo) {
-            promo.name = name; promo.type = type; promo.value = value;
-            promo.startDate = startDate; promo.endDate = endDate; promo.minPurchase = minPurchase;
-        }
-        alert('✅ Promotion updated!');
-        editingPromoId = null;
-    } else {
-        promotions.push({
-            id: Date.now(), name, type, value, startDate, endDate, minPurchase,
-            createdAt: new Date().toLocaleString()
+function exportCustomersCSV() {
+    // Combine members and guests
+    const allCustomers = [];
+    
+    // Add members
+    members.forEach(m => {
+        const type = getMemberTypeById(m.typeId);
+        allCustomers.push({
+            Name: m.name,
+            Phone: m.phone,
+            Email: m.email || '',
+            Type: 'Member',
+            Code: m.code,
+            MembershipTier: type.name,
+            TierDiscount: type.discount + '%',
+            Points: m.points || 0,
+            JoinDate: m.joinDate || '',
+            TotalPurchases: m.totalPurchases || 0,
+            TotalSpent: m.totalSpent || 0
         });
-        alert('✅ Promotion created!');
+    });
+    
+    // Add guests
+    guestCustomers.forEach(g => {
+        allCustomers.push({
+            Name: g.name || 'Guest Customer',
+            Phone: g.phone,
+            Email: '',
+            Type: 'Guest',
+            Code: '',
+            MembershipTier: 'N/A',
+            TierDiscount: '0%',
+            Points: g.points || 0,
+            JoinDate: g.joinDate || '',
+            TotalPurchases: g.totalPurchases || 0,
+            TotalSpent: g.totalSpent || 0
+        });
+    });
+    
+    if (allCustomers.length === 0) {
+        alert('No customers to export!');
+        return;
     }
     
-    saveData();
-    renderPromotions();
-    clearPromoForm();
-}
-
-function editPromotion(id) {
-    const promo = promotions.find(p => p.id === id);
-    if (!promo) return;
+    // Create CSV
+    const headers = ['Name', 'Phone', 'Email', 'Type', 'Code', 'MembershipTier', 'TierDiscount', 'Points', 'JoinDate', 'TotalPurchases', 'TotalSpent'];
+    let csv = headers.join(',') + '\n';
     
-    editingPromoId = id;
-    document.getElementById('promoName').value = promo.name;
-    document.getElementById('promoType').value = promo.type;
-    document.getElementById('promoValue').value = promo.value;
-    document.getElementById('promoStartDate').value = promo.startDate;
-    document.getElementById('promoEndDate').value = promo.endDate;
-    document.getElementById('promoMinPurchase').value = promo.minPurchase || 0;
+    allCustomers.forEach(c => {
+        const row = headers.map(h => escapeCSV(c[h]));
+        csv += row.join(',') + '\n';
+    });
     
-    document.getElementById('promoFormTitle').innerText = '✏️ Edit Promotion';
-    document.getElementById('addPromoBtn').innerHTML = '<i class="bi bi-check-lg"></i>';
-    document.getElementById('addPromoBtn').classList.remove('btn-primary');
-    document.getElementById('addPromoBtn').classList.add('btn-warning');
+    // Download
+    downloadCSV(csv, `bookshelf_customers_${new Date().toISOString().slice(0,10)}.csv`);
+    alert(`✅ Exported ${allCustomers.length} customers to CSV!\n\nNext Steps:\n1. Open Google Sheets\n2. File → Import → Upload this CSV\n3. Deploy Google Apps Script (see instructions)`);
 }
 
-function clearPromoForm() {
-    ['promoName','promoValue','promoStartDate','promoEndDate','promoMinPurchase'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('promoFormTitle').innerText = 'Create New Promotion';
-    document.getElementById('addPromoBtn').innerHTML = '<i class="bi bi-plus-lg"></i>';
-    document.getElementById('addPromoBtn').classList.remove('btn-warning');
-    document.getElementById('addPromoBtn').classList.add('btn-primary');
-}
-
-function deletePromotion(id) {
-    if (confirm("Delete this promotion?")) {
-        promotions = promotions.filter(p => p.id !== id);
-        saveData();
-        renderPromotions();
+function exportPurchaseHistoryCSV() {
+    if (salesHistory.length === 0) {
+        alert('No sales to export!');
+        return;
     }
+    
+    const headers = ['SaleID', 'Date', 'CustomerName', 'CustomerPhone', 'CustomerType', 'MemberCode', 'Items', 'Subtotal', 'ItemDiscount', 'MemberDiscount', 'PromotionDiscount', 'PointsEarned', 'PointsRedeemed', 'BillDiscount', 'PaymentMode', 'Total'];
+    let csv = headers.join(',') + '\n';
+    
+    salesHistory.forEach(sale => {
+        const itemsList = sale.items.map(i => `${i.title}(${i.qty})`).join('; ');
+        const row = [
+            sale.id,
+            sale.date,
+            sale.customerInfo ? sale.customerInfo.name : 'Walk-in',
+            sale.customerInfo ? (sale.customerInfo.phone || sale.customerInfo.code || '') : '',
+            sale.customerInfo ? (sale.customerInfo.isMember ? 'Member' : 'Guest') : 'Walk-in',
+            sale.customerInfo && sale.customerInfo.isMember ? sale.customerInfo.code : '',
+            itemsList,
+            sale.subtotal,
+            sale.totalItemDiscount || 0,
+            sale.memberDiscountAmount || 0,
+            sale.promotionDiscountAmount || 0,
+            sale.pointsEarned || 0,
+            sale.pointsRedeemed || 0,
+            sale.billDiscountAmount || 0,
+            sale.paymentMode,
+            sale.total
+        ].map(v => escapeCSV(v));
+        csv += row.join(',') + '\n';
+    });
+    
+    downloadCSV(csv, `bookshelf_sales_${new Date().toISOString().slice(0,10)}.csv`);
+    alert(`✅ Exported ${salesHistory.length} sales to CSV!`);
 }
 
-function isPromotionActive(promo) {
-    const today = new Date().toISOString().slice(0, 10);
-    return today >= promo.startDate && today <= promo.endDate;
+function downloadCSV(csv, filename) {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
 }
 
-function renderPromotions() {
-    const container = document.getElementById('promotionsList');
+// ==================== APPS SCRIPT URL ====================
+function saveAppsScriptUrl() {
+    const url = document.getElementById('appsScriptUrl').value.trim();
+    if (!url) {
+        alert('Please enter Apps Script URL!');
+        return;
+    }
+    localStorage.setItem('pos_apps_script_url', url);
+    alert('✅ Apps Script URL saved!');
+}
+
+function loadAppsScriptUrl() {
+    const url = localStorage.getItem('pos_apps_script_url') || '';
+    document.getElementById('appsScriptUrl').value = url;
+}
+
+// ==================== CUSTOMERS RENDERING ====================
+function renderAllCustomers() {
+    const container = document.getElementById('allCustomersList');
+    const allCustomers = [];
+    
+    members.forEach(m => {
+        allCustomers.push({ ...m, customerType: 'member' });
+    });
+    guestCustomers.forEach(g => {
+        allCustomers.push({ ...g, customerType: 'guest' });
+    });
+    
+    // Sort by total spent
+    allCustomers.sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0));
+    
+    if (allCustomers.length === 0) {
+        container.innerHTML = '<p class="text-muted">No customers yet.</p>';
+        return;
+    }
+    
     container.innerHTML = '';
-    if (promotions.length === 0) {
-        container.innerHTML = '<p class="text-muted">No promotions yet. Create your first promotion above!</p>';
-        return;
-    }
-    promotions.forEach(promo => {
-        const isActive = isPromotionActive(promo);
-        const statusClass = isActive ? 'promotion-active' : 'promotion-expired';
-        const statusBadge = isActive ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Expired/Upcoming</span>';
-        const discountText = promo.type === 'percentage' ? `${promo.value}% OFF` : `Rs. ${promo.value} OFF`;
-        
-        container.innerHTML += `
-            <div class="col-md-6 col-lg-4">
-                <div class="promotion-card ${statusClass}">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h5 class="mb-0">${promo.name}</h5>
-                        ${statusBadge}
-                    </div>
-                    <div class="mb-2">
-                        <div class="fs-4 fw-bold">${discountText}</div>
-                        ${promo.minPurchase > 0 ? `<small>Min. purchase: Rs. ${promo.minPurchase}</small>` : ''}
-                    </div>
-                    <div class="small mb-2">
-                        <div><i class="bi bi-calendar"></i> ${promo.startDate} to ${promo.endDate}</div>
-                        <div class="mt-1"><i class="bi bi-info-circle"></i> <small>Walk-in customers only</small></div>
-                    </div>
-                    <div class="d-flex gap-1">
-                        <button class="btn btn-sm btn-light flex-fill" onclick="editPromotion(${promo.id})"><i class="bi bi-pencil"></i> Edit</button>
-                        <button class="btn btn-sm btn-outline-light" onclick="deletePromotion(${promo.id})"><i class="bi bi-trash"></i></button>
-                    </div>
-                </div>
-            </div>
-        `;
+    allCustomers.forEach(c => {
+        if (c.customerType === 'member') {
+            container.innerHTML += createMemberCardHTML(c);
+        } else {
+            container.innerHTML += createGuestCardHTML(c);
+        }
     });
 }
 
-function loadPromotionDropdown() {
-    const sel = document.getElementById('promotionSelect');
-    sel.innerHTML = '<option value="">-- No Promotion --</option>';
-    const today = new Date().toISOString().slice(0, 10);
-    const activePromos = promotions.filter(p => today >= p.startDate && today <= p.endDate);
-    activePromos.forEach(p => {
-        const discountText = p.type === 'percentage' ? `${p.value}% OFF` : `Rs. ${p.value} OFF`;
-        sel.innerHTML += `<option value="${p.id}">${p.name} - ${discountText}</option>`;
-    });
-    updatePromotionNotice();
-}
-
-function updatePromotionNotice() {
-    const notice = document.getElementById('promotionNotice');
-    if (appliedMember) {
-        notice.innerHTML = `<div class="promo-disabled-notice mt-2"><i class="bi bi-lock"></i> Promotions not applicable for members. Members get their own membership discount.</div>`;
-    } else {
-        notice.innerHTML = '';
-    }
-}
-
-function applyPromotion() {
-    if (appliedMember) {
-        alert("❌ Members cannot use promotions! Members already get their membership discount.");
-        document.getElementById('promotionSelect').value = '';
-        return;
-    }
-    
-    const promoId = parseInt(document.getElementById('promotionSelect').value);
-    if (!promoId) {
-        appliedPromotion = null;
-        document.getElementById('appliedPromotionInfo').innerHTML = '';
-        calculateTotal();
-        return;
-    }
-    
-    const promo = promotions.find(p => p.id === promoId);
-    if (!promo) return;
-    
-    appliedPromotion = promo;
-    const discountText = promo.type === 'percentage' ? `${promo.value}% OFF` : `Rs. ${promo.value} OFF`;
-    
-    document.getElementById('appliedPromotionInfo').innerHTML = `
-        <div class="applied-member-box mt-2" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <strong>${promo.name}</strong><br>
-                    <small>${discountText}${promo.minPurchase > 0 ? ` (Min. Rs. ${promo.minPurchase})` : ''}</small>
+function createMemberCardHTML(member) {
+    const type = getMemberTypeById(member.typeId);
+    const typeClass = getTypeClass(type);
+    return `
+        <div class="col-md-6 col-lg-4">
+            <div class="member-card ${typeClass}">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="mb-0">${member.name}</h5>
+                        <small>${type.name} Member • ${type.discount}% OFF</small>
+                    </div>
+                    <span class="badge bg-white text-dark">${type.name}</span>
                 </div>
-                <button class="btn btn-sm btn-light" onclick="removePromotion()"><i class="bi bi-x"></i></button>
+                <div class="mb-2">
+                    <small>Member Code:</small>
+                    <div class="member-code">${member.code}</div>
+                </div>
+                <div class="mb-2">
+                    <div class="points-display">
+                        <i class="bi bi-star"></i> ${member.points || 0} Points
+                    </div>
+                </div>
+                <div class="small mb-2">
+                    <div><i class="bi bi-phone"></i> ${member.phone}</div>
+                    ${member.email ? `<div><i class="bi bi-envelope"></i> ${member.email}</div>` : ''}
+                    <div><i class="bi bi-calendar"></i> Joined: ${member.joinDate}</div>
+                </div>
+                <div class="d-flex justify-content-between border-top border-white border-opacity-25 pt-2 small">
+                    <span>Purchases: <strong>${member.totalPurchases || 0}</strong></span>
+                    <span>Total Spent: <strong>Rs. ${member.totalSpent || 0}</strong></span>
+                </div>
+                <div class="mt-2 d-flex gap-1">
+                    <button class="btn btn-sm btn-light flex-fill" onclick="editMember(${member.id})"><i class="bi bi-pencil"></i> Edit</button>
+                    <button class="btn btn-sm btn-outline-light" onclick="deleteMember(${member.id})"><i class="bi bi-trash"></i></button>
+                </div>
             </div>
         </div>
     `;
-    
-    calculateTotal();
 }
 
-function removePromotion() {
-    appliedPromotion = null;
-    document.getElementById('promotionSelect').value = '';
-    document.getElementById('appliedPromotionInfo').innerHTML = '';
-    calculateTotal();
-}
-
-function redeemPoints() {
-    const currentCustomer = appliedMember || appliedGuest;
-    if (!currentCustomer) {
-        alert("Please apply member or guest customer first!");
-        return;
-    }
-    
-    const pointsToRedeem = parseInt(document.getElementById('pointsToRedeem').value) || 0;
-    if (pointsToRedeem <= 0) {
-        alert("Please enter valid points!");
-        return;
-    }
-    
-    // CHANGED: Use appropriate min based on customer type
-    const minRequired = getCurrentMinRedeem();
-    const customerType = appliedMember ? 'Member' : 'Guest';
-    
-    if (pointsToRedeem < minRequired) {
-        alert(`❌ Minimum ${minRequired} points required to redeem for ${customerType} customers!\n\nYou entered: ${pointsToRedeem} points`);
-        return;
-    }
-    
-    if (pointsToRedeem > currentCustomer.points) {
-        alert(`You only have ${currentCustomer.points} points!`);
-        return;
-    }
-    
-    redeemedPoints = pointsToRedeem;
-    const discountAmount = redeemedPoints * pointsSettings.redeemRate;
-    
-    document.getElementById('redeemedPointsInfo').innerHTML = `
-        <div class="mt-2 small text-warning">
-            <i class="bi bi-star"></i> Redeeming ${redeemedPoints} points = Rs. ${discountAmount} off
+function createGuestCardHTML(guest) {
+    return `
+        <div class="col-md-6 col-lg-4">
+            <div class="customer-card guest">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="mb-0">${guest.name || 'Guest Customer'}</h5>
+                        <span class="customer-type-badge badge-guest">Guest</span>
+                    </div>
+                    <div class="points-display">
+                        <i class="bi bi-star"></i> ${guest.points || 0}
+                    </div>
+                </div>
+                <div class="small mb-2">
+                    <div><i class="bi bi-phone"></i> ${guest.phone}</div>
+                    <div><i class="bi bi-calendar"></i> Since: ${guest.joinDate || 'N/A'}</div>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-2 small">
+                    <span>Purchases: <strong>${guest.totalPurchases || 0}</strong></span>
+                    <span>Total Spent: <strong>Rs. ${guest.totalSpent || 0}</strong></span>
+                </div>
+                <div class="mt-2">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteGuest(${guest.id})"><i class="bi bi-trash"></i> Delete</button>
+                </div>
+            </div>
         </div>
     `;
-    
-    calculateTotal();
+}
+
+function renderMembers() {
+    const container = document.getElementById('membersList');
+    container.innerHTML = '';
+    if (members.length === 0) {
+        container.innerHTML = '<p class="text-muted">No members yet.</p>';
+        return;
+    }
+    members.forEach(member => {
+        container.innerHTML += createMemberCardHTML(member);
+    });
+}
+
+function renderGuests() {
+    const container = document.getElementById('guestsList');
+    container.innerHTML = '';
+    if (guestCustomers.length === 0) {
+        container.innerHTML = '<p class="text-muted">No guest customers yet.</p>';
+        return;
+    }
+    guestCustomers.forEach(guest => {
+        container.innerHTML += createGuestCardHTML(guest);
+    });
+}
+
+function deleteGuest(id) {
+    if (confirm("Delete this guest customer?")) {
+        guestCustomers = guestCustomers.filter(g => g.id !== id);
+        saveData();
+        renderGuests();
+        renderAllCustomers();
+    }
 }
 
 // ==================== MEMBERSHIP TYPES ====================
@@ -930,44 +938,8 @@ function addMembershipType() {
     }
     membershipTypes.push({ id: Date.now(), name, discount, isDefault: false });
     saveData();
-    renderMemberTypes();
-    loadMemberTypeDropdown();
     document.getElementById('typeName').value = '';
     document.getElementById('typeDiscount').value = '';
-}
-
-function deleteMembershipType(id) {
-    const type = membershipTypes.find(t => t.id === id);
-    if (type && type.isDefault) {
-        alert("Cannot delete default membership types!");
-        return;
-    }
-    if (members.some(m => m.typeId === id)) {
-        alert("Cannot delete! Some members are using this type.");
-        return;
-    }
-    if (confirm("Delete this membership type?")) {
-        membershipTypes = membershipTypes.filter(t => t.id !== id);
-        saveData();
-        renderMemberTypes();
-        loadMemberTypeDropdown();
-    }
-}
-
-function renderMemberTypes() {
-    const tbody = document.getElementById('typesTable');
-    tbody.innerHTML = '';
-    membershipTypes.forEach(type => {
-        const count = members.filter(m => m.typeId === type.id).length;
-        tbody.innerHTML += `
-            <tr>
-                <td><strong>${type.name}</strong> ${type.isDefault ? '<span class="badge bg-secondary">Default</span>' : ''}</td>
-                <td><span class="badge bg-success">${type.discount}%</span></td>
-                <td>${count}</td>
-                <td>${type.isDefault ? '<small class="text-muted">Cannot delete</small>' : `<button class="btn btn-sm btn-danger" onclick="deleteMembershipType(${type.id})"><i class="bi bi-trash"></i></button>`}</td>
-            </tr>
-        `;
-    });
 }
 
 function loadMemberTypeDropdown() {
@@ -1027,11 +999,12 @@ function saveMember() {
             joinDate: new Date().toLocaleDateString(),
             totalSpent: 0, totalPurchases: 0, points: 0
         });
-        alert(`✅ Member added!\n\nMember Code: ${code}\n\nPlease save this code for the member.`);
+        alert(`✅ Member added!\n\nMember Code: ${code}`);
     }
     
     saveData();
     renderMembers();
+    renderAllCustomers();
     clearMemberForm();
 }
 
@@ -1049,8 +1022,6 @@ function editMember(id) {
     document.getElementById('addMemberBtn').innerHTML = '<i class="bi bi-check-lg"></i> Update Member';
     document.getElementById('addMemberBtn').classList.remove('btn-primary');
     document.getElementById('addMemberBtn').classList.add('btn-warning');
-    
-    document.getElementById('memberFormTitle').scrollIntoView({ behavior: 'smooth' });
 }
 
 function cancelMemberEdit() {
@@ -1071,80 +1042,19 @@ function deleteMember(id) {
         members = members.filter(m => m.id !== id);
         saveData();
         renderMembers();
+        renderAllCustomers();
         if (editingMemberId === id) cancelMemberEdit();
     }
 }
 
-function regenerateMemberCode(id) {
-    if (confirm("Generate new code for this member? Old code will stop working.")) {
-        const member = members.find(m => m.id === id);
-        member.code = generateMemberCode();
-        saveData();
-        renderMembers();
-        alert(`New Code: ${member.code}`);
-    }
-}
-
-function renderMembers() {
-    const container = document.getElementById('membersList');
-    container.innerHTML = '';
-    if (members.length === 0) {
-        container.innerHTML = '<p class="text-muted">No members yet. Add your first member above!</p>';
-        return;
-    }
-    members.forEach(member => {
-        const type = getMemberTypeById(member.typeId);
-        const typeClass = getTypeClass(type);
-        container.innerHTML += `
-            <div class="col-md-6 col-lg-4">
-                <div class="member-card ${typeClass}">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <div>
-                            <h5 class="mb-0">${member.name}</h5>
-                            <small>${type.name} Member • ${type.discount}% OFF</small>
-                        </div>
-                        <span class="badge bg-white text-dark">${type.name}</span>
-                    </div>
-                    <div class="mb-2">
-                        <small>Member Code:</small>
-                        <div class="member-code">${member.code}</div>
-                    </div>
-                    <div class="mb-2">
-                        <div class="points-display">
-                            <i class="bi bi-star"></i> ${member.points || 0} Points
-                        </div>
-                    </div>
-                    <div class="small mb-2">
-                        <div><i class="bi bi-phone"></i> ${member.phone}</div>
-                        ${member.email ? `<div><i class="bi bi-envelope"></i> ${member.email}</div>` : ''}
-                        <div><i class="bi bi-calendar"></i> Joined: ${member.joinDate}</div>
-                    </div>
-                    <div class="d-flex justify-content-between border-top border-white border-opacity-25 pt-2 small">
-                        <span>Purchases: <strong>${member.totalPurchases || 0}</strong></span>
-                        <span>Total Spent: <strong>Rs. ${member.totalSpent || 0}</strong></span>
-                    </div>
-                    <div class="mt-2 d-flex gap-1">
-                        <button class="btn btn-sm btn-light flex-fill" onclick="editMember(${member.id})"><i class="bi bi-pencil"></i> Edit</button>
-                        <button class="btn btn-sm btn-outline-light" onclick="regenerateMemberCode(${member.id})" title="New Code"><i class="bi bi-arrow-clockwise"></i></button>
-                        <button class="btn btn-sm btn-outline-light" onclick="deleteMember(${member.id})"><i class="bi bi-trash"></i></button>
-                    </div>
-                </div>
-            </div>
-        `;
-    });
-}
-
-// ==================== POS - MEMBER CODE ====================
+// ==================== POS - MEMBER/GUEST ====================
 function applyMemberCode() {
     const code = document.getElementById('memberCodeInput').value.trim().toUpperCase();
-    if (!code) {
-        alert("Please enter member code!");
-        return;
-    }
+    if (!code) { alert("Please enter member code!"); return; }
     
     const member = members.find(m => m.code === code);
     if (!member) {
-        alert("❌ Invalid member code! Please check and try again.");
+        alert("❌ Invalid member code!");
         document.getElementById('appliedMemberInfo').innerHTML = '';
         appliedMember = null;
         document.getElementById('pointsSection').style.display = 'none';
@@ -1153,10 +1063,7 @@ function applyMemberCode() {
         return;
     }
     
-    if (appliedGuest) {
-        removeGuestCustomer();
-    }
-    
+    if (appliedGuest) removeGuestCustomer();
     if (appliedPromotion) {
         removePromotion();
         alert("ℹ️ Promotion removed. Members cannot use promotions.");
@@ -1171,7 +1078,7 @@ function applyMemberCode() {
                 <div>
                     <strong>${member.name}</strong><br>
                     <small>${type.name} • ${type.discount}% OFF</small>
-                    <br><small><i class="bi bi-star"></i> ${member.points || 0} Points (Min. ${pointsSettings.memberMinRedeem} to redeem)</small>
+                    <br><small><i class="bi bi-star"></i> ${member.points || 0} Points</small>
                 </div>
                 <button class="btn btn-sm btn-light" onclick="removeMember()"><i class="bi bi-x"></i></button>
             </div>
@@ -1182,7 +1089,7 @@ function applyMemberCode() {
     document.getElementById('pointsInfo').innerHTML = `
         <div class="small">
             <i class="bi bi-star"></i> Available: <strong>${member.points || 0} points</strong>
-            <br><small class="text-muted">Min. <strong>${pointsSettings.memberMinRedeem} points</strong> to redeem (Member)</small>
+            <br><small class="text-muted">Min. ${pointsSettings.memberMinRedeem} points to redeem</small>
         </div>
     `;
     document.getElementById('pointsToRedeem').value = '';
@@ -1203,7 +1110,6 @@ function removeMember() {
     calculateTotal();
 }
 
-// ==================== POS - GUEST CUSTOMER ====================
 function applyGuestCustomer() {
     const phone = document.getElementById('guestPhoneInput').value.trim();
     if (!phone || phone.length < 10) {
@@ -1211,20 +1117,14 @@ function applyGuestCustomer() {
         return;
     }
     
-    if (appliedMember) {
-        removeMember();
-    }
+    if (appliedMember) removeMember();
     
     let guest = guestCustomers.find(g => g.phone === phone);
     
     if (!guest) {
         guest = {
-            id: Date.now(),
-            phone: phone,
-            name: 'Guest Customer',
-            points: 0,
-            totalSpent: 0,
-            totalPurchases: 0,
+            id: Date.now(), phone, name: 'Guest Customer',
+            points: 0, totalSpent: 0, totalPurchases: 0,
             joinDate: new Date().toLocaleDateString()
         };
         guestCustomers.push(guest);
@@ -1239,7 +1139,7 @@ function applyGuestCustomer() {
                 <div>
                     <strong><i class="bi bi-person"></i> Guest Customer</strong><br>
                     <small>📱 ${guest.phone}</small>
-                    <br><small><i class="bi bi-star"></i> ${guest.points || 0} Points (Min. ${pointsSettings.guestMinRedeem} to redeem)</small>
+                    <br><small><i class="bi bi-star"></i> ${guest.points || 0} Points</small>
                 </div>
                 <button class="btn btn-sm btn-light" onclick="removeGuestCustomer()"><i class="bi bi-x"></i></button>
             </div>
@@ -1250,7 +1150,7 @@ function applyGuestCustomer() {
     document.getElementById('pointsInfo').innerHTML = `
         <div class="small">
             <i class="bi bi-star"></i> Available: <strong>${guest.points || 0} points</strong>
-            <br><small class="text-muted">Min. <strong>${pointsSettings.guestMinRedeem} points</strong> to redeem (Guest)</small>
+            <br><small class="text-muted">Min. ${pointsSettings.guestMinRedeem} points to redeem</small>
         </div>
     `;
     document.getElementById('pointsToRedeem').value = '';
@@ -1269,6 +1169,182 @@ function removeGuestCustomer() {
     calculateTotal();
 }
 
+function redeemPoints() {
+    const currentCustomer = appliedMember || appliedGuest;
+    if (!currentCustomer) { alert("Please apply member or guest first!"); return; }
+    
+    const pointsToRedeem = parseInt(document.getElementById('pointsToRedeem').value) || 0;
+    if (pointsToRedeem <= 0) { alert("Please enter valid points!"); return; }
+    
+    const minRequired = appliedMember ? pointsSettings.memberMinRedeem : pointsSettings.guestMinRedeem;
+    const customerType = appliedMember ? 'Member' : 'Guest';
+    
+    if (pointsToRedeem < minRequired) {
+        alert(`❌ Minimum ${minRequired} points required for ${customerType}!`);
+        return;
+    }
+    
+    if (pointsToRedeem > currentCustomer.points) {
+        alert(`You only have ${currentCustomer.points} points!`);
+        return;
+    }
+    
+    redeemedPoints = pointsToRedeem;
+    const discountAmount = redeemedPoints * pointsSettings.redeemRate;
+    
+    document.getElementById('redeemedPointsInfo').innerHTML = `
+        <div class="mt-2 small text-warning">
+            <i class="bi bi-star"></i> Redeeming ${redeemedPoints} points = Rs. ${discountAmount} off
+        </div>
+    `;
+    
+    calculateTotal();
+}
+
+// ==================== PROMOTIONS ====================
+function savePromotion() {
+    const name = document.getElementById('promoName').value.trim();
+    const type = document.getElementById('promoType').value;
+    const value = parseFloat(document.getElementById('promoValue').value);
+    const startDate = document.getElementById('promoStartDate').value;
+    const endDate = document.getElementById('promoEndDate').value;
+    const minPurchase = parseFloat(document.getElementById('promoMinPurchase').value) || 0;
+
+    if (!name || isNaN(value) || !startDate || !endDate) {
+        alert("Please fill all required fields!");
+        return;
+    }
+
+    if (editingPromoId) {
+        const promo = promotions.find(p => p.id === editingPromoId);
+        if (promo) {
+            promo.name = name; promo.type = type; promo.value = value;
+            promo.startDate = startDate; promo.endDate = endDate; promo.minPurchase = minPurchase;
+        }
+        editingPromoId = null;
+    } else {
+        promotions.push({
+            id: Date.now(), name, type, value, startDate, endDate, minPurchase,
+            createdAt: new Date().toLocaleString()
+        });
+    }
+    
+    saveData();
+    renderPromotions();
+    clearPromoForm();
+    alert('✅ Promotion saved!');
+}
+
+function clearPromoForm() {
+    ['promoName','promoValue','promoStartDate','promoEndDate','promoMinPurchase'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('promoFormTitle').innerText = 'Create New Promotion';
+    document.getElementById('addPromoBtn').innerHTML = '<i class="bi bi-plus-lg"></i>';
+}
+
+function deletePromotion(id) {
+    if (confirm("Delete this promotion?")) {
+        promotions = promotions.filter(p => p.id !== id);
+        saveData();
+        renderPromotions();
+    }
+}
+
+function renderPromotions() {
+    const container = document.getElementById('promotionsList');
+    container.innerHTML = '';
+    if (promotions.length === 0) {
+        container.innerHTML = '<p class="text-muted">No promotions yet.</p>';
+        return;
+    }
+    promotions.forEach(promo => {
+        const today = new Date().toISOString().slice(0, 10);
+        const isActive = today >= promo.startDate && today <= promo.endDate;
+        const discountText = promo.type === 'percentage' ? `${promo.value}% OFF` : `Rs. ${promo.value} OFF`;
+        
+        container.innerHTML += `
+            <div class="col-md-6 col-lg-4">
+                <div class="promotion-card ${isActive ? 'promotion-active' : 'promotion-expired'}">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="mb-0">${promo.name}</h5>
+                        <span class="badge ${isActive ? 'bg-success' : 'bg-secondary'}">${isActive ? 'Active' : 'Expired'}</span>
+                    </div>
+                    <div class="mb-2">
+                        <div class="fs-4 fw-bold">${discountText}</div>
+                        ${promo.minPurchase > 0 ? `<small>Min. purchase: Rs. ${promo.minPurchase}</small>` : ''}
+                    </div>
+                    <div class="small mb-2">
+                        <div><i class="bi bi-calendar"></i> ${promo.startDate} to ${promo.endDate}</div>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button class="btn btn-sm btn-outline-light" onclick="deletePromotion(${promo.id})"><i class="bi bi-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function loadPromotionDropdown() {
+    const sel = document.getElementById('promotionSelect');
+    sel.innerHTML = '<option value="">-- No Promotion --</option>';
+    const today = new Date().toISOString().slice(0, 10);
+    promotions.filter(p => today >= p.startDate && today <= p.endDate).forEach(p => {
+        const discountText = p.type === 'percentage' ? `${p.value}% OFF` : `Rs. ${p.value} OFF`;
+        sel.innerHTML += `<option value="${p.id}">${p.name} - ${discountText}</option>`;
+    });
+    updatePromotionNotice();
+}
+
+function updatePromotionNotice() {
+    const notice = document.getElementById('promotionNotice');
+    if (appliedMember) {
+        notice.innerHTML = `<div class="promo-disabled-notice mt-2"><i class="bi bi-lock"></i> Promotions not applicable for members.</div>`;
+    } else {
+        notice.innerHTML = '';
+    }
+}
+
+function applyPromotion() {
+    if (appliedMember) {
+        alert("❌ Members cannot use promotions!");
+        document.getElementById('promotionSelect').value = '';
+        return;
+    }
+    
+    const promoId = parseInt(document.getElementById('promotionSelect').value);
+    if (!promoId) {
+        appliedPromotion = null;
+        document.getElementById('appliedPromotionInfo').innerHTML = '';
+        calculateTotal();
+        return;
+    }
+    
+    const promo = promotions.find(p => p.id === promoId);
+    appliedPromotion = promo;
+    const discountText = promo.type === 'percentage' ? `${promo.value}% OFF` : `Rs. ${promo.value} OFF`;
+    
+    document.getElementById('appliedPromotionInfo').innerHTML = `
+        <div class="applied-member-box mt-2" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>${promo.name}</strong><br>
+                    <small>${discountText}</small>
+                </div>
+                <button class="btn btn-sm btn-light" onclick="removePromotion()"><i class="bi bi-x"></i></button>
+            </div>
+        </div>
+    `;
+    
+    calculateTotal();
+}
+
+function removePromotion() {
+    appliedPromotion = null;
+    document.getElementById('promotionSelect').value = '';
+    document.getElementById('appliedPromotionInfo').innerHTML = '';
+    calculateTotal();
+}
+
 // ==================== INVENTORY ====================
 function previewThumbFromFile(event) {
     const file = event.target.files[0];
@@ -1277,23 +1353,21 @@ function previewThumbFromFile(event) {
     const reader = new FileReader();
     reader.onload = function(e) {
         currentThumbData = e.target.result;
-        const preview = document.getElementById('thumbPreview');
-        preview.src = currentThumbData;
-        preview.style.display = 'block';
+        document.getElementById('thumbPreview').src = currentThumbData;
+        document.getElementById('thumbPreview').style.display = 'block';
     };
     reader.readAsDataURL(file);
 }
 
 function previewThumbFromURL() {
     const url = document.getElementById('bookThumbURL').value.trim();
-    const preview = document.getElementById('thumbPreview');
     if (url) {
         document.getElementById('bookThumb').value = '';
         currentThumbData = url;
-        preview.src = url;
-        preview.style.display = 'block';
+        document.getElementById('thumbPreview').src = url;
+        document.getElementById('thumbPreview').style.display = 'block';
     } else {
-        preview.style.display = 'none';
+        document.getElementById('thumbPreview').style.display = 'none';
         currentThumbData = null;
     }
 }
@@ -1360,18 +1434,13 @@ function editBook(id) {
         if (book.thumbnail.startsWith('http')) {
             document.getElementById('bookThumbURL').value = book.thumbnail;
         }
-    } else {
-        preview.style.display = 'none';
-        currentThumbData = null;
     }
     
     document.getElementById('formTitle').innerText = '✏️ Edit Product';
-    document.getElementById('addBookBtn').innerHTML = '<i class="bi bi-check-lg"></i> Update Product';
-    document.getElementById('addBookBtn').classList.remove('btn-primary');
+    document.getElementById('addBookBtn').innerHTML = '<i class="bi bi-check-lg"></i> Update';
     document.getElementById('addBookBtn').classList.add('btn-warning');
     document.getElementById('cancelEditBtn').style.display = 'block';
     document.getElementById('inventoryFormCard').classList.add('editing-mode');
-    document.getElementById('inventoryFormCard').scrollIntoView({ behavior: 'smooth' });
 }
 
 function cancelEdit() {
@@ -1380,7 +1449,6 @@ function cancelEdit() {
     document.getElementById('formTitle').innerText = 'Add New Product';
     document.getElementById('addBookBtn').innerHTML = '<i class="bi bi-plus-lg"></i> Add Product';
     document.getElementById('addBookBtn').classList.remove('btn-warning');
-    document.getElementById('addBookBtn').classList.add('btn-primary');
     document.getElementById('cancelEditBtn').style.display = 'none';
     document.getElementById('inventoryFormCard').classList.remove('editing-mode');
 }
@@ -1412,9 +1480,8 @@ function renderInventory() {
         const thumbHTML = book.thumbnail 
             ? `<img src="${book.thumbnail}" class="book-thumb">` 
             : `<div class="book-thumb-placeholder"><i class="bi bi-image"></i></div>`;
-        const isEditing = editingBookId === book.id;
         tbody.innerHTML += `
-            <tr class="${isEditing ? 'table-warning' : ''}">
+            <tr>
                 <td>${thumbHTML}</td>
                 <td>${book.title}</td>
                 <td>${book.author || '-'}</td>
@@ -1443,7 +1510,6 @@ function renderPOSBooks() {
     const filtered = books.filter(b => 
         b.title.toLowerCase().includes(search) || 
         (b.author && b.author.toLowerCase().includes(search)) ||
-        (b.isbn && b.isbn.toLowerCase().includes(search)) ||
         b.category.toLowerCase().includes(search)
     );
 
@@ -1458,14 +1524,9 @@ function renderPOSBooks() {
             ? `<img src="${book.thumbnail}" style="width:100%;height:100px;object-fit:cover;border-radius:4px;margin-bottom:8px;">` 
             : `<div style="width:100%;height:100px;background:#ddd;border-radius:4px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;color:#999;"><i class="bi bi-image fs-1"></i></div>`;
         
-        const cartItem = cart.find(c => c.id === book.id);
-        const hasDiscount = cartItem && cartItem.discountPercent > 0;
-        const discountBadge = hasDiscount ? `<div class="item-discount-badge">${cartItem.discountPercent}% OFF</div>` : '';
-        
         container.innerHTML += `
             <div class="col-md-4 mb-3">
                 <div class="card pos-book-card h-100 ${isOut ? 'opacity-50' : ''}" onclick="${isOut ? '' : `addToCart(${book.id})`}">
-                    ${discountBadge}
                     <div class="card-body p-2">
                         ${thumbHTML}
                         <span class="badge bg-info mb-1">${book.category}</span>
@@ -1489,10 +1550,7 @@ function addToCart(id) {
         if (cartItem.qty < book.stock) cartItem.qty++;
         else { alert("Not enough stock!"); return; }
     } else {
-        cart.push({ 
-            id: book.id, title: book.title, price: book.price, qty: 1, 
-            category: book.category, discountPercent: 0 
-        });
+        cart.push({ id: book.id, title: book.title, price: book.price, qty: 1, category: book.category, discountPercent: 0 });
     }
     renderCart();
     renderPOSBooks();
@@ -1531,14 +1589,13 @@ function renderCart() {
         cart.forEach(item => {
             const itemTotal = item.price * item.qty;
             const itemDiscountAmt = (itemTotal * item.discountPercent) / 100;
-            const finalItemTotal = itemTotal - itemDiscountAmt;
             container.innerHTML += `
                 <div class="cart-item">
                     <div class="d-flex justify-content-between align-items-start">
                         <div style="flex:1;">
                             <strong>${item.title}</strong><br>
                             <small>Rs. ${item.price} × ${item.qty} = Rs. ${itemTotal}</small>
-                            ${item.discountPercent > 0 ? `<br><small class="text-danger">Disc: -Rs. ${itemDiscountAmt} → Rs. ${finalItemTotal}</small>` : ''}
+                            ${item.discountPercent > 0 ? `<br><small class="text-danger">Disc: -Rs. ${itemDiscountAmt}</small>` : ''}
                         </div>
                         <div class="d-flex align-items-center gap-1">
                             <button class="btn btn-sm btn-outline-secondary" onclick="updateCartQty(${item.id}, -1)">-</button>
@@ -1588,10 +1645,6 @@ function calculateTotal() {
             } else {
                 promotionDiscountAmount = Math.min(appliedPromotion.value, afterMemberDiscount);
             }
-        } else {
-            alert(`Minimum purchase Rs. ${appliedPromotion.minPurchase} required for this promotion!`);
-            removePromotion();
-            return;
         }
     }
     const afterPromotionDiscount = afterMemberDiscount - promotionDiscountAmount;
@@ -1622,7 +1675,7 @@ function calculateTotal() {
     const memberDiscRow = document.getElementById('memberDiscountRow');
     if (memberDiscountAmount > 0) {
         memberDiscRow.style.display = 'flex';
-        document.getElementById('memberDiscountLabel').innerText = `Member Disc (${appliedMember.name} - ${memberDiscountPercent}%):`;
+        document.getElementById('memberDiscountLabel').innerText = `Member Disc (${memberDiscountPercent}%):`;
         document.getElementById('memberDiscountTotal').innerText = `- Rs. ${memberDiscountAmount}`;
     } else {
         memberDiscRow.style.display = 'none';
@@ -1631,7 +1684,7 @@ function calculateTotal() {
     const promoDiscRow = document.getElementById('promotionDiscountRow');
     if (promotionDiscountAmount > 0) {
         promoDiscRow.style.display = 'flex';
-        document.getElementById('promotionDiscountLabel').innerText = `Promotion (${appliedPromotion.name}):`;
+        document.getElementById('promotionDiscountLabel').innerText = `Promotion:`;
         document.getElementById('promotionDiscountTotal').innerText = `- Rs. ${promotionDiscountAmount}`;
     } else {
         promoDiscRow.style.display = 'none';
@@ -1640,7 +1693,7 @@ function calculateTotal() {
     const pointsDiscRow = document.getElementById('pointsDiscountRow');
     if (pointsDiscountAmount > 0) {
         pointsDiscRow.style.display = 'flex';
-        document.getElementById('pointsDiscountTotal').innerText = `- Rs. ${pointsDiscountAmount} (${redeemedPoints} pts)`;
+        document.getElementById('pointsDiscountTotal').innerText = `- Rs. ${pointsDiscountAmount}`;
     } else {
         pointsDiscRow.style.display = 'none';
     }
@@ -1681,7 +1734,7 @@ function checkout() {
         memberDiscountAmount = (afterItemDiscount * memberDiscountPercent) / 100;
         memberInfo = {
             id: appliedMember.id, code: appliedMember.code, name: appliedMember.name,
-            typeName: type.name, discountPercent: memberDiscountPercent,
+            phone: appliedMember.phone, typeName: type.name, discountPercent: memberDiscountPercent,
             isMember: true
         };
     }
@@ -1695,10 +1748,7 @@ function checkout() {
         } else {
             promotionDiscountAmount = Math.min(appliedPromotion.value, afterMemberDiscount);
         }
-        promotionInfo = {
-            id: appliedPromotion.id, name: appliedPromotion.name,
-            type: appliedPromotion.type, value: appliedPromotion.value
-        };
+        promotionInfo = { id: appliedPromotion.id, name: appliedPromotion.name, type: appliedPromotion.type, value: appliedPromotion.value };
     }
     const afterPromotionDiscount = afterMemberDiscount - promotionDiscountAmount;
     
@@ -1730,10 +1780,8 @@ function checkout() {
     let customerInfo = memberInfo;
     if (!customerInfo && appliedGuest) {
         customerInfo = {
-            id: appliedGuest.id,
-            phone: appliedGuest.phone,
-            name: 'Guest Customer',
-            isMember: false
+            id: appliedGuest.id, phone: appliedGuest.phone,
+            name: 'Guest Customer', isMember: false
         };
     }
 
@@ -1743,8 +1791,7 @@ function checkout() {
         items: cart.map(item => ({...item})),
         subtotal, totalItemDiscount, customerInfo, memberDiscountAmount,
         promotionInfo, promotionDiscountAmount,
-        pointsRedeemed, pointsDiscountAmount,
-        pointsEarned,
+        pointsRedeemed, pointsDiscountAmount, pointsEarned,
         billDiscountPercent, billDiscountAmount,
         total: grandTotal, paymentMode
     };
@@ -1804,82 +1851,56 @@ function showReceipt(sale) {
     
     if (sale.customerInfo) {
         if (sale.customerInfo.isMember) {
-            html += `
-                <div style="background:#f0f8ff;padding:5px;border-radius:4px;margin-bottom:8px;font-size:11px;">
-                    <div><strong>Member:</strong> ${sale.customerInfo.name}</div>
-                    <div><strong>Code:</strong> ${sale.customerInfo.code}</div>
-                    <div><strong>Type:</strong> ${sale.customerInfo.typeName}</div>
-                </div>
-            `;
+            html += `<div style="background:#f0f8ff;padding:5px;border-radius:4px;margin-bottom:8px;font-size:11px;">
+                <div><strong>Member:</strong> ${sale.customerInfo.name}</div>
+                <div><strong>Code:</strong> ${sale.customerInfo.code}</div>
+            </div>`;
         } else {
-            html += `
-                <div style="background:#e0f7fa;padding:5px;border-radius:4px;margin-bottom:8px;font-size:11px;">
-                    <div><strong>Guest Customer</strong></div>
-                    <div><strong>Phone:</strong> ${sale.customerInfo.phone}</div>
-                </div>
-            `;
+            html += `<div style="background:#e0f7fa;padding:5px;border-radius:4px;margin-bottom:8px;font-size:11px;">
+                <div><strong>Guest Customer</strong></div>
+                <div><strong>Phone:</strong> ${sale.customerInfo.phone}</div>
+            </div>`;
         }
     }
     
-    html += `
-        <table class="w-100 small" style="font-size: 12px;">
-            <tr style="border-bottom: 1px dashed #000;">
-                <th class="text-start">Item</th>
-                <th>Qty</th>
-                <th class="text-end">Price</th>
-            </tr>
-    `;
+    html += `<table class="w-100 small" style="font-size: 12px;">
+        <tr style="border-bottom: 1px dashed #000;"><th class="text-start">Item</th><th>Qty</th><th class="text-end">Price</th></tr>`;
+    
     sale.items.forEach(item => {
         const itemTotal = item.price * item.qty;
         const itemDiscAmt = (itemTotal * (item.discountPercent || 0)) / 100;
         const finalPrice = itemTotal - itemDiscAmt;
-        
         html += `<tr>
-            <td class="text-start">
-                ${item.title}
-                ${item.discountPercent > 0 ? `<br><span style="color:#d9534f;font-size:10px;">-${item.discountPercent}% disc</span>` : ''}
-            </td>
+            <td class="text-start">${item.title}</td>
             <td class="text-center">${item.qty}</td>
             <td class="text-end">Rs. ${finalPrice}</td>
         </tr>`;
     });
-    html += `</table>
-        <div class="receipt-totals">
-            <div class="row-line"><span>Subtotal:</span><span>Rs. ${sale.subtotal}</span></div>`;
     
-    if (sale.totalItemDiscount > 0) {
-        html += `<div class="row-line" style="color: #d9534f;"><span>Item Discounts:</span><span>- Rs. ${sale.totalItemDiscount}</span></div>`;
-    }
-    if (sale.memberDiscountAmount > 0 && sale.customerInfo && sale.customerInfo.isMember) {
-        html += `<div class="row-line" style="color: #0d6efd;"><span>Member Disc (${sale.customerInfo.discountPercent}%):</span><span>- Rs. ${sale.memberDiscountAmount}</span></div>`;
-    }
-    if (sale.promotionDiscountAmount > 0) {
-        html += `<div class="row-line" style="color: #28a745;"><span>Promo (${sale.promotionInfo.name}):</span><span>- Rs. ${sale.promotionDiscountAmount}</span></div>`;
-    }
-    if (sale.pointsDiscountAmount > 0) {
-        html += `<div class="row-line" style="color: #ffc107;"><span>Points (${sale.pointsRedeemed} pts):</span><span>- Rs. ${sale.pointsDiscountAmount}</span></div>`;
-    }
-    if (sale.billDiscountPercent > 0) {
-        html += `<div class="row-line" style="color: #d9534f;"><span>Bill Disc (${sale.billDiscountPercent}%):</span><span>- Rs. ${sale.billDiscountAmount}</span></div>`;
-    }
-    html += `
-            <div class="row-line grand-total"><span>Grand Total:</span><span>Rs. ${sale.total}</span></div>
-            <div class="row-line" style="margin-top:8px;border-top:1px dashed #000;padding-top:5px;">
-                <span><strong>Payment:</strong></span>
-                <span><strong>${paymentIcons[sale.paymentMode] || sale.paymentMode}</strong></span>
-            </div>`;
+    html += `</table><div class="receipt-totals">
+        <div class="row-line"><span>Subtotal:</span><span>Rs. ${sale.subtotal}</span></div>`;
+    
+    if (sale.totalItemDiscount > 0) html += `<div class="row-line" style="color: #d9534f;"><span>Item Discounts:</span><span>- Rs. ${sale.totalItemDiscount}</span></div>`;
+    if (sale.memberDiscountAmount > 0) html += `<div class="row-line" style="color: #0d6efd;"><span>Member Disc:</span><span>- Rs. ${sale.memberDiscountAmount}</span></div>`;
+    if (sale.promotionDiscountAmount > 0) html += `<div class="row-line" style="color: #28a745;"><span>Promo:</span><span>- Rs. ${sale.promotionDiscountAmount}</span></div>`;
+    if (sale.pointsDiscountAmount > 0) html += `<div class="row-line" style="color: #ffc107;"><span>Points (${sale.pointsRedeemed}):</span><span>- Rs. ${sale.pointsDiscountAmount}</span></div>`;
+    if (sale.billDiscountPercent > 0) html += `<div class="row-line" style="color: #d9534f;"><span>Bill Disc:</span><span>- Rs. ${sale.billDiscountAmount}</span></div>`;
+    
+    html += `<div class="row-line grand-total"><span>Grand Total:</span><span>Rs. ${sale.total}</span></div>
+        <div class="row-line" style="margin-top:8px;border-top:1px dashed #000;padding-top:5px;">
+            <span><strong>Payment:</strong></span>
+            <span><strong>${paymentIcons[sale.paymentMode] || sale.paymentMode}</strong></span>
+        </div>`;
     
     if (sale.pointsEarned > 0) {
         html += `<div class="row-line" style="color: #ffc107; margin-top:5px;"><span>Points Earned:</span><span>+${sale.pointsEarned} pts</span></div>`;
     }
     
-    html += `
-        </div>
-        <div class="text-center mt-3" style="font-size: 11px;">
-            <p style="margin: 0;">Thank you for your purchase!</p>
-            ${sale.customerInfo && sale.customerInfo.isMember ? '<p style="margin: 0;">Thank you for being a valued member!</p>' : ''}
-            <p style="margin: 0;">Please visit again.</p>
-        </div>`;
+    html += `</div><div class="text-center mt-3" style="font-size: 11px;">
+        <p style="margin: 0;">Thank you for your purchase!</p>
+        <p style="margin: 0;">Please visit again.</p>
+    </div>`;
+    
     document.getElementById('receiptContent').innerHTML = html;
     new bootstrap.Modal(document.getElementById('receiptModal')).show();
 }
@@ -1999,24 +2020,18 @@ function renderHistory() {
     }
     const payIcons = {'Cash':'💵','Card':'💳','Fonepay':'📱'};
     salesHistory.forEach(sale => {
-        const itemsList = sale.items.map(i => {
-            const disc = i.discountPercent > 0 ? `-${i.discountPercent}%` : '';
-            return `${i.title}(${i.qty}${disc})`;
-        }).join(', ');
+        const itemsList = sale.items.map(i => `${i.title}(${i.qty})`).join(', ');
         const itemDiscInfo = sale.totalItemDiscount > 0 ? `-Rs.${sale.totalItemDiscount}` : '0';
-        const memberDiscInfo = (sale.memberDiscountAmount > 0 && sale.customerInfo && sale.customerInfo.isMember) 
-            ? `${sale.customerInfo.discountPercent}% (-Rs.${sale.memberDiscountAmount})` : '0';
-        const promoDiscInfo = sale.promotionDiscountAmount > 0 ? `${sale.promotionInfo.name} (-Rs.${sale.promotionDiscountAmount})` : '0';
-        const pointsInfo = sale.pointsEarned > 0 || sale.pointsRedeemed > 0 
-            ? `+${sale.pointsEarned || 0}/-${sale.pointsRedeemed || 0}` 
-            : '0';
-        const billDiscInfo = sale.billDiscountPercent > 0 ? `${sale.billDiscountPercent}% (-Rs.${sale.billDiscountAmount})` : '0%';
+        const memberDiscInfo = sale.memberDiscountAmount > 0 ? `-Rs.${sale.memberDiscountAmount}` : '0';
+        const promoDiscInfo = sale.promotionDiscountAmount > 0 ? `-Rs.${sale.promotionDiscountAmount}` : '0';
+        const pointsInfo = `+${sale.pointsEarned || 0}/-${sale.pointsRedeemed || 0}`;
+        const billDiscInfo = sale.billDiscountPercent > 0 ? `${sale.billDiscountPercent}%` : '0%';
         const payIcon = payIcons[sale.paymentMode] || '';
         
         let customerDisplay;
         if (sale.customerInfo && sale.customerInfo.isMember) {
             customerDisplay = `<small><strong>${sale.customerInfo.name}</strong><br><span class="badge bg-primary">${sale.customerInfo.code}</span></small>`;
-        } else if (sale.customerInfo && !sale.customerInfo.isMember) {
+        } else if (sale.customerInfo) {
             customerDisplay = `<small><strong>Guest</strong><br>📱 ${sale.customerInfo.phone}</small>`;
         } else {
             customerDisplay = '<small class="text-muted">Walk-in</small>';
@@ -2058,7 +2073,7 @@ function updateDashboard() {
     document.getElementById('todaySales').innerText = `Rs. ${todaySales}`;
     document.getElementById('totalBills').innerText = salesHistory.length;
     document.getElementById('totalProducts').innerText = books.length;
-    document.getElementById('totalMembers').innerText = members.length;
+    document.getElementById('totalCustomers').innerText = members.length + guestCustomers.length;
     document.getElementById('lowStock').innerText = lowStockCount;
     document.getElementById('dashExpenses').innerText = `Rs. ${totalExpenses}`;
     document.getElementById('dashProfit').innerText = `Rs. ${netProfit}`;
@@ -2155,8 +2170,26 @@ function renderMonthlyChart() {
     });
 }
 
+// ==================== POINTS SETTINGS ====================
+function loadPointsSettings() {
+    document.getElementById('pointsEarnRate').value = pointsSettings.earnRate;
+    document.getElementById('pointsRedeemRate').value = pointsSettings.redeemRate;
+    document.getElementById('pointsMemberMinRedeem').value = pointsSettings.memberMinRedeem;
+    document.getElementById('pointsGuestMinRedeem').value = pointsSettings.guestMinRedeem;
+    loadAppsScriptUrl();
+}
+
+function savePointsSettings() {
+    pointsSettings.earnRate = parseInt(document.getElementById('pointsEarnRate').value) || 100;
+    pointsSettings.redeemRate = parseInt(document.getElementById('pointsRedeemRate').value) || 1;
+    pointsSettings.memberMinRedeem = parseInt(document.getElementById('pointsMemberMinRedeem').value) || 50;
+    pointsSettings.guestMinRedeem = parseInt(document.getElementById('pointsGuestMinRedeem').value) || 100;
+    saveData();
+    alert('✅ Points settings saved!');
+}
+
 // ==================== BACKUP ====================
-function exportData(silent = false) {
+function exportData() {
     const data = { books, salesHistory, suppliers, purchases, expenses, members, guestCustomers, membershipTypes, promotions, pointsSettings };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -2164,11 +2197,6 @@ function exportData(silent = false) {
     a.href = url;
     a.download = `bookshelf_backup_${new Date().toISOString().slice(0,10)}.json`;
     a.click();
-    
-    localStorage.setItem('last_backup_date', new Date().toISOString().slice(0, 10));
-    updateBackupInfo();
-    
-    if (!silent) alert('✅ Backup downloaded successfully!');
 }
 
 function importData(event) {
@@ -2186,26 +2214,9 @@ function importData(event) {
                 expenses = data.expenses || [];
                 members = data.members || [];
                 guestCustomers = data.guestCustomers || [];
-                membershipTypes = data.membershipTypes || [
-                    { id: 1, name: 'Regular', discount: 0, isDefault: true },
-                    { id: 2, name: 'Silver', discount: 5, isDefault: true },
-                    { id: 3, name: 'Gold', discount: 10, isDefault: true },
-                    { id: 4, name: 'Platinum', discount: 15, isDefault: true }
-                ];
+                membershipTypes = data.membershipTypes || membershipTypes;
                 promotions = data.promotions || [];
-                // Handle backward compatibility for pointsSettings
-                if (data.pointsSettings) {
-                    pointsSettings = data.pointsSettings;
-                    if (pointsSettings.minRedeem && !pointsSettings.memberMinRedeem) {
-                        pointsSettings.memberMinRedeem = pointsSettings.minRedeem;
-                        pointsSettings.guestMinRedeem = 100;
-                        delete pointsSettings.minRedeem;
-                    }
-                    if (!pointsSettings.memberMinRedeem) pointsSettings.memberMinRedeem = 50;
-                    if (!pointsSettings.guestMinRedeem) pointsSettings.guestMinRedeem = 100;
-                } else {
-                    pointsSettings = { earnRate: 100, redeemRate: 1, memberMinRedeem: 50, guestMinRedeem: 100 };
-                }
+                pointsSettings = data.pointsSettings || pointsSettings;
                 saveData();
                 renderInventory();
                 renderPOSBooks();
@@ -2232,7 +2243,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderInventory();
     renderPOSBooks();
     updateDashboard();
-    checkAutoBackup();
 });
 </script>
 
