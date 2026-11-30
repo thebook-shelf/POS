@@ -501,14 +501,22 @@
                         <input type="number" id="pointsRedeemRate" class="form-control" value="1" min="1">
                         <small class="text-muted">1 point = Rs. 1 discount</small>
                     </div>
-                    <div class="col-md-3">
-                        <label class="small">Min. Points to Redeem</label>
-                        <input type="number" id="pointsMinRedeem" class="form-control" value="50" min="1">
-                        <small class="text-muted">Default: 50 points</small>
+                    <div class="col-md-2">
+                        <label class="small">Min. Points (Member)</label>
+                        <input type="number" id="pointsMemberMinRedeem" class="form-control" value="50" min="1">
+                        <small class="text-muted">Default: 50</small>
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
+                    <div class="col-md-2">
+                        <label class="small">Min. Points (Guest)</label>
+                        <input type="number" id="pointsGuestMinRedeem" class="form-control" value="100" min="1">
+                        <small class="text-muted">Default: 100</small>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
                         <button class="btn btn-primary w-100" onclick="savePointsSettings()"><i class="bi bi-check-lg"></i> Save</button>
                     </div>
+                </div>
+                <div class="alert alert-info mt-3 mb-0 small">
+                    <i class="bi bi-info-circle"></i> <strong>Note:</strong> Members need minimum <strong>50 points</strong> to redeem, while Guest customers need minimum <strong>100 points</strong>.
                 </div>
             </div>
         </div>
@@ -553,7 +561,7 @@
                         <p><strong>The Bookshelf POS</strong></p>
                         <p class="small mb-0">Books, Gifts & More</p>
                         <p class="small mb-0">PAN No: 1234678</p>
-                        <p class="small text-muted mb-0 mt-2">Version 7.0 - With Guest Loyalty & TBS Codes</p>
+                        <p class="small text-muted mb-0 mt-2">Version 8.0 - Separate Min Points for Member & Guest</p>
                     </div>
                 </div>
             </div>
@@ -594,11 +602,21 @@ let membershipTypes = JSON.parse(localStorage.getItem('pos_membership_types')) |
     { id: 4, name: 'Platinum', discount: 15, isDefault: true }
 ];
 let promotions = JSON.parse(localStorage.getItem('pos_promotions')) || [];
+// CHANGED: Separate min points for member and guest
 let pointsSettings = JSON.parse(localStorage.getItem('pos_points_settings')) || {
     earnRate: 100,
     redeemRate: 1,
-    minRedeem: 50  // Changed from 100 to 50
+    memberMinRedeem: 50,
+    guestMinRedeem: 100
 };
+// Backward compatibility: if old format exists, convert it
+if (pointsSettings.minRedeem && !pointsSettings.memberMinRedeem) {
+    pointsSettings.memberMinRedeem = pointsSettings.minRedeem;
+    pointsSettings.guestMinRedeem = 100;
+    delete pointsSettings.minRedeem;
+    saveData();
+}
+
 let currentThumbData = null;
 let editingBookId = null;
 let editingMemberId = null;
@@ -619,6 +637,13 @@ function saveData() {
     localStorage.setItem('pos_membership_types', JSON.stringify(membershipTypes));
     localStorage.setItem('pos_promotions', JSON.stringify(promotions));
     localStorage.setItem('pos_points_settings', JSON.stringify(pointsSettings));
+}
+
+// Helper function to get current min redeem based on customer type
+function getCurrentMinRedeem() {
+    if (appliedMember) return pointsSettings.memberMinRedeem;
+    if (appliedGuest) return pointsSettings.guestMinRedeem;
+    return 0;
 }
 
 // ==================== AUTO BACKUP ====================
@@ -663,15 +688,17 @@ function showPage(pageId, element) {
 function loadPointsSettings() {
     document.getElementById('pointsEarnRate').value = pointsSettings.earnRate;
     document.getElementById('pointsRedeemRate').value = pointsSettings.redeemRate;
-    document.getElementById('pointsMinRedeem').value = pointsSettings.minRedeem;
+    document.getElementById('pointsMemberMinRedeem').value = pointsSettings.memberMinRedeem;
+    document.getElementById('pointsGuestMinRedeem').value = pointsSettings.guestMinRedeem;
 }
 
 function savePointsSettings() {
     pointsSettings.earnRate = parseInt(document.getElementById('pointsEarnRate').value) || 100;
     pointsSettings.redeemRate = parseInt(document.getElementById('pointsRedeemRate').value) || 1;
-    pointsSettings.minRedeem = parseInt(document.getElementById('pointsMinRedeem').value) || 50;
+    pointsSettings.memberMinRedeem = parseInt(document.getElementById('pointsMemberMinRedeem').value) || 50;
+    pointsSettings.guestMinRedeem = parseInt(document.getElementById('pointsGuestMinRedeem').value) || 100;
     saveData();
-    alert('✅ Points settings saved!');
+    alert('✅ Points settings saved!\n\n• Member Min: ' + pointsSettings.memberMinRedeem + ' points\n• Guest Min: ' + pointsSettings.guestMinRedeem + ' points');
 }
 
 // ==================== PROMOTIONS ====================
@@ -808,7 +835,6 @@ function updatePromotionNotice() {
 }
 
 function applyPromotion() {
-    // Check if member is applied - members cannot use promotions
     if (appliedMember) {
         alert("❌ Members cannot use promotions! Members already get their membership discount.");
         document.getElementById('promotionSelect').value = '';
@@ -864,8 +890,12 @@ function redeemPoints() {
         return;
     }
     
-    if (pointsToRedeem < pointsSettings.minRedeem) {
-        alert(`Minimum ${pointsSettings.minRedeem} points required to redeem!`);
+    // CHANGED: Use appropriate min based on customer type
+    const minRequired = getCurrentMinRedeem();
+    const customerType = appliedMember ? 'Member' : 'Guest';
+    
+    if (pointsToRedeem < minRequired) {
+        alert(`❌ Minimum ${minRequired} points required to redeem for ${customerType} customers!\n\nYou entered: ${pointsToRedeem} points`);
         return;
     }
     
@@ -964,7 +994,7 @@ function getTypeClass(type) {
 // ==================== MEMBERS ====================
 function generateMemberCode() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let code = 'TBS-';  // Changed from MEM- to TBS-
+    let code = 'TBS-';
     for (let i = 0; i < 6; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
     }
@@ -1123,12 +1153,10 @@ function applyMemberCode() {
         return;
     }
     
-    // Remove guest if applied (member and guest are mutually exclusive)
     if (appliedGuest) {
         removeGuestCustomer();
     }
     
-    // Remove promotion if applied (members cannot use promotions)
     if (appliedPromotion) {
         removePromotion();
         alert("ℹ️ Promotion removed. Members cannot use promotions.");
@@ -1143,19 +1171,18 @@ function applyMemberCode() {
                 <div>
                     <strong>${member.name}</strong><br>
                     <small>${type.name} • ${type.discount}% OFF</small>
-                    <br><small><i class="bi bi-star"></i> ${member.points || 0} Points</small>
+                    <br><small><i class="bi bi-star"></i> ${member.points || 0} Points (Min. ${pointsSettings.memberMinRedeem} to redeem)</small>
                 </div>
                 <button class="btn btn-sm btn-light" onclick="removeMember()"><i class="bi bi-x"></i></button>
             </div>
         </div>
     `;
     
-    // Show points section
     document.getElementById('pointsSection').style.display = 'block';
     document.getElementById('pointsInfo').innerHTML = `
         <div class="small">
             <i class="bi bi-star"></i> Available: <strong>${member.points || 0} points</strong>
-            <br><small class="text-muted">Min. ${pointsSettings.minRedeem} points to redeem</small>
+            <br><small class="text-muted">Min. <strong>${pointsSettings.memberMinRedeem} points</strong> to redeem (Member)</small>
         </div>
     `;
     document.getElementById('pointsToRedeem').value = '';
@@ -1184,16 +1211,13 @@ function applyGuestCustomer() {
         return;
     }
     
-    // Remove member if applied (member and guest are mutually exclusive)
     if (appliedMember) {
         removeMember();
     }
     
-    // Find existing guest by phone
     let guest = guestCustomers.find(g => g.phone === phone);
     
     if (!guest) {
-        // Create new guest
         guest = {
             id: Date.now(),
             phone: phone,
@@ -1215,19 +1239,18 @@ function applyGuestCustomer() {
                 <div>
                     <strong><i class="bi bi-person"></i> Guest Customer</strong><br>
                     <small>📱 ${guest.phone}</small>
-                    <br><small><i class="bi bi-star"></i> ${guest.points || 0} Points Available</small>
+                    <br><small><i class="bi bi-star"></i> ${guest.points || 0} Points (Min. ${pointsSettings.guestMinRedeem} to redeem)</small>
                 </div>
                 <button class="btn btn-sm btn-light" onclick="removeGuestCustomer()"><i class="bi bi-x"></i></button>
             </div>
         </div>
     `;
     
-    // Show points section
     document.getElementById('pointsSection').style.display = 'block';
     document.getElementById('pointsInfo').innerHTML = `
         <div class="small">
             <i class="bi bi-star"></i> Available: <strong>${guest.points || 0} points</strong>
-            <br><small class="text-muted">Min. ${pointsSettings.minRedeem} points to redeem</small>
+            <br><small class="text-muted">Min. <strong>${pointsSettings.guestMinRedeem} points</strong> to redeem (Guest)</small>
         </div>
     `;
     document.getElementById('pointsToRedeem').value = '';
@@ -1538,7 +1561,6 @@ function renderCart() {
 }
 
 function calculateTotal() {
-    // Item-level discounts
     let subtotal = 0;
     let totalItemDiscount = 0;
     cart.forEach(item => {
@@ -1549,7 +1571,6 @@ function calculateTotal() {
     
     const afterItemDiscount = subtotal - totalItemDiscount;
     
-    // Member discount
     let memberDiscountAmount = 0;
     let memberDiscountPercent = 0;
     if (appliedMember) {
@@ -1559,7 +1580,6 @@ function calculateTotal() {
     }
     const afterMemberDiscount = afterItemDiscount - memberDiscountAmount;
     
-    // Promotion discount (only for non-members)
     let promotionDiscountAmount = 0;
     if (appliedPromotion && !appliedMember) {
         if (afterMemberDiscount >= appliedPromotion.minPurchase) {
@@ -1576,7 +1596,6 @@ function calculateTotal() {
     }
     const afterPromotionDiscount = afterMemberDiscount - promotionDiscountAmount;
     
-    // Points redemption
     let pointsDiscountAmount = 0;
     const currentCustomer = appliedMember || appliedGuest;
     if (redeemedPoints > 0 && currentCustomer) {
@@ -1585,7 +1604,6 @@ function calculateTotal() {
     }
     const afterPointsDiscount = afterPromotionDiscount - pointsDiscountAmount;
     
-    // Bill-level discount
     const billDiscountPercent = parseFloat(document.getElementById('discountInput').value) || 0;
     const billDiscountAmount = (afterPointsDiscount * billDiscountPercent) / 100;
     const grandTotal = afterPointsDiscount - billDiscountAmount;
@@ -1593,7 +1611,6 @@ function calculateTotal() {
     document.getElementById('subtotal').innerText = `Rs. ${subtotal}`;
     document.getElementById('grandTotal').innerText = `Rs. ${grandTotal}`;
     
-    // Show/hide discount rows
     const itemDiscRow = document.getElementById('itemDiscountRow');
     if (totalItemDiscount > 0) {
         itemDiscRow.style.display = 'flex';
@@ -1628,7 +1645,6 @@ function calculateTotal() {
         pointsDiscRow.style.display = 'none';
     }
     
-    // Points to earn
     const pointsEarnRow = document.getElementById('pointsEarnedRow');
     if (currentCustomer && grandTotal > 0) {
         const pointsToEarn = Math.floor(grandTotal / pointsSettings.earnRate);
@@ -1706,13 +1722,11 @@ function checkout() {
         book.stock -= item.qty;
     });
 
-    // Calculate points earned
     let pointsEarned = 0;
     if (currentCustomer) {
         pointsEarned = Math.floor(grandTotal / pointsSettings.earnRate);
     }
 
-    // Customer info for receipt/history
     let customerInfo = memberInfo;
     if (!customerInfo && appliedGuest) {
         customerInfo = {
@@ -1736,7 +1750,6 @@ function checkout() {
     };
     salesHistory.unshift(sale);
     
-    // Update customer stats
     if (currentCustomer) {
         if (appliedMember) {
             const member = members.find(m => m.id === appliedMember.id);
@@ -2051,7 +2064,6 @@ function updateDashboard() {
     document.getElementById('dashProfit').innerText = `Rs. ${netProfit}`;
     document.getElementById('totalPointsEarned').innerText = totalPointsEarned;
     
-    // Top customers (members + guests combined)
     const allCustomers = [
         ...members.map(m => ({...m, isMember: true})),
         ...guestCustomers.filter(g => g.totalSpent > 0).map(g => ({...g, name: 'Guest: ' + g.phone, isMember: false}))
@@ -2181,7 +2193,19 @@ function importData(event) {
                     { id: 4, name: 'Platinum', discount: 15, isDefault: true }
                 ];
                 promotions = data.promotions || [];
-                pointsSettings = data.pointsSettings || { earnRate: 100, redeemRate: 1, minRedeem: 50 };
+                // Handle backward compatibility for pointsSettings
+                if (data.pointsSettings) {
+                    pointsSettings = data.pointsSettings;
+                    if (pointsSettings.minRedeem && !pointsSettings.memberMinRedeem) {
+                        pointsSettings.memberMinRedeem = pointsSettings.minRedeem;
+                        pointsSettings.guestMinRedeem = 100;
+                        delete pointsSettings.minRedeem;
+                    }
+                    if (!pointsSettings.memberMinRedeem) pointsSettings.memberMinRedeem = 50;
+                    if (!pointsSettings.guestMinRedeem) pointsSettings.guestMinRedeem = 100;
+                } else {
+                    pointsSettings = { earnRate: 100, redeemRate: 1, memberMinRedeem: 50, guestMinRedeem: 100 };
+                }
                 saveData();
                 renderInventory();
                 renderPOSBooks();
