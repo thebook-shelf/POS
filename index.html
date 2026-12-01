@@ -7,8 +7,11 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <!-- html5-qrcode library for camera scanning -->
+    <!-- Barcode Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- Barcode Generator Library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
     <style>
         body { background-color: #f4f6f9; overflow-x: hidden; }
         .sidebar { position: fixed; top: 0; left: 0; height: 100vh; width: 240px; background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%); color: white; padding-top: 20px; overflow-y: auto; z-index: 1000; }
@@ -70,21 +73,28 @@
         .cart-membership-item { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px; border-radius: 5px; margin-bottom: 10px; }
         
         /* Barcode Scanner Styles */
-        .barcode-input-group {
-            background: #e8f4fd;
-            border: 2px solid #0d6efd;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 20px;
-        }
-        .barcode-input {
-            font-size: 1.2rem;
-            font-weight: bold;
-            letter-spacing: 1px;
-        }
+        .barcode-input-group { background: #e8f4fd; border: 2px solid #0d6efd; border-radius: 10px; padding: 15px; margin-bottom: 20px; }
+        .barcode-input { font-size: 1.2rem; font-weight: bold; letter-spacing: 1px; }
         #reader { width: 100%; border-radius: 10px; overflow: hidden; display: none; margin-top: 10px; }
+
+        /* Barcode Print Label Styles */
+        .barcode-label-container {
+            border: 1px dashed #ccc;
+            padding: 15px;
+            text-align: center;
+            background: white;
+            width: 280px;
+            margin: 0 auto;
+        }
+        .barcode-label-title { font-size: 14px; font-weight: bold; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .barcode-label-price { font-size: 18px; font-weight: 900; color: #d9534f; margin-bottom: 10px; }
         
-        @media print { body * { visibility: hidden; } .receipt-box, .receipt-box * { visibility: visible; } .receipt-box { position: absolute; left: 0; top: 0; width: 100%; border: none; } .modal-header, .modal-footer { display: none !important; } }
+        @media print { 
+            body * { visibility: hidden; } 
+            #barcodePrintArea, #barcodePrintArea * { visibility: visible; } 
+            #barcodePrintArea { position: absolute; left: 0; top: 0; width: 100%; } 
+            .modal-header, .modal-footer, .no-print { display: none !important; } 
+        }
         @media (max-width: 768px) { .sidebar { width: 100%; height: auto; position: relative; } .main-content { margin-left: 0; } }
     </style>
 </head>
@@ -137,14 +147,10 @@
     <h3 class="mb-4"><i class="bi bi-cart-check"></i> POS Billing</h3>
     <div class="row">
         <div class="col-md-8">
-            
-            <!-- BARCODE SCANNER SECTION -->
             <div class="barcode-input-group">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <label class="form-label fw-bold mb-0 text-primary"><i class="bi bi-upc-scan"></i> Barcode / ISBN Scanner</label>
-                    <button class="btn btn-sm btn-outline-primary" onclick="toggleCameraScanner()">
-                        <i class="bi bi-camera"></i> Camera Scan
-                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="toggleCameraScanner()"><i class="bi bi-camera"></i> Camera Scan</button>
                 </div>
                 <div class="input-group">
                     <span class="input-group-text bg-primary text-white"><i class="bi bi-upc"></i></span>
@@ -154,7 +160,6 @@
                 <div id="reader"></div>
                 <small class="text-muted mt-1 d-block"><i class="bi bi-info-circle"></i> USB Scanner le automatic type garchha. Camera le mobile ma kaam garchha.</small>
             </div>
-
             <input type="text" id="searchBook" class="form-control mb-3" placeholder="Search by Title, Author..." onkeyup="renderPOSBooks()">
             <div class="row" id="posBooksList"></div>
         </div>
@@ -162,9 +167,7 @@
             <div class="card bg-light">
                 <div class="card-header bg-primary text-white"><h5 class="mb-0"><i class="bi bi-receipt"></i> Current Bill</h5></div>
                 <div class="card-body" style="max-height: 450px; overflow-y: auto;">
-                    <button class="btn btn-warning w-100 mb-3 fw-bold" onclick="openMembershipBillingModal()">
-                        <i class="bi bi-award-fill"></i> Add Membership Fee
-                    </button>
+                    <button class="btn btn-warning w-100 mb-3 fw-bold" onclick="openMembershipBillingModal()"><i class="bi bi-award-fill"></i> Add Membership Fee</button>
                     <div class="mb-3 p-2 bg-white rounded border">
                         <label class="form-label fw-bold small mb-1"><i class="bi bi-person-badge"></i> Member Code</label>
                         <div class="input-group input-group-sm">
@@ -183,9 +186,7 @@
                     </div>
                     <div class="mb-3 p-2 bg-white rounded border">
                         <label class="form-label fw-bold small mb-1"><i class="bi bi-gift"></i> Promotion</label>
-                        <select id="promotionSelect" class="form-select form-select-sm" onchange="applyPromotion()">
-                            <option value="">-- No Promotion --</option>
-                        </select>
+                        <select id="promotionSelect" class="form-select form-select-sm" onchange="applyPromotion()"><option value="">-- No Promotion --</option></select>
                         <div id="appliedPromotionInfo"></div>
                         <div id="promotionNotice"></div>
                     </div>
@@ -247,7 +248,13 @@
                 <div class="col-md-3"><label class="small">Product Title *</label><input type="text" id="bookTitle" class="form-control" placeholder="Book/Item Title"></div>
                 <div class="col-md-2"><label class="small">Author/Brand</label><input type="text" id="bookAuthor" class="form-control" placeholder="Author/Brand"></div>
                 <div class="col-md-2"><label class="small">Publisher</label><input type="text" id="bookPublisher" class="form-control" placeholder="Publisher Name"></div>
-                <div class="col-md-2"><label class="small">ISBN / Barcode *</label><input type="text" id="bookISBN" class="form-control" placeholder="ISBN or Barcode"></div>
+                <div class="col-md-2">
+                    <label class="small">ISBN / Barcode *</label>
+                    <div class="input-group">
+                        <input type="text" id="bookISBN" class="form-control" placeholder="ISBN or Barcode">
+                        <button class="btn btn-outline-secondary" type="button" onclick="generateRandomBarcode()" title="Auto Generate Barcode"><i class="bi bi-magic"></i></button>
+                    </div>
+                </div>
                 <div class="col-md-2"><label class="small">Category</label>
                     <select id="bookCategory" class="form-control">
                         <option value="Books">Books</option><option value="Gifts">Gifts</option>
@@ -470,6 +477,30 @@
     </div>
 </div>
 
+<!-- BARCODE PRINT MODAL -->
+<div class="modal fade" id="barcodePrintModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upc"></i> Print Barcode Label</h5>
+                <button type="button" class="btn-close no-print" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="barcodePrintArea" class="barcode-label-container">
+                    <div class="barcode-label-title" id="printLabelTitle">Product Name</div>
+                    <div class="barcode-label-price" id="printLabelPrice">Rs. 0</div>
+                    <svg id="barcodeImage"></svg>
+                    <div style="font-size: 12px; margin-top: 5px; font-family: monospace;" id="printLabelCode">123456789</div>
+                </div>
+            </div>
+            <div class="modal-footer no-print">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print Label</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- PROMOTIONS -->
 <div id="promotions" class="page-section">
     <h3 class="mb-4"><i class="bi bi-gift"></i> Promotions & Campaigns</h3>
@@ -657,7 +688,7 @@
                     <p><strong>The Bookshelf POS</strong></p>
                     <p class="small mb-0">Books, Gifts & More</p>
                     <p class="small mb-0">PAN No: 1234678</p>
-                    <p class="small text-muted mb-0 mt-2">Version 15.0 - Barcode Scanner Integrated</p>
+                    <p class="small text-muted mb-0 mt-2">Version 16.0 - Barcode Generator Integrated</p>
                 </div>
             </div>
         </div>
@@ -731,12 +762,7 @@ function showPage(pageId, element) {
     document.getElementById(pageId).classList.add('active');
     document.querySelectorAll('.nav-item-custom').forEach(n => n.classList.remove('active'));
     if (element) element.classList.add('active');
-    
-    // Stop camera scanner when leaving POS page
-    if (pageId !== 'pos' && html5QrcodeScanner) {
-        stopCameraScanner();
-    }
-
+    if (pageId !== 'pos' && html5QrcodeScanner) stopCameraScanner();
     if (pageId === 'dashboard') updateDashboard();
     if (pageId === 'reports') updateReports();
     if (pageId === 'suppliers') { renderSuppliers(); renderPurchaseHistory(); loadPurchaseDropdowns(); }
@@ -748,107 +774,66 @@ function showPage(pageId, element) {
     if (pageId === 'pos') { loadPromotionDropdown(); loadMembershipBillingDropdown(); document.getElementById('barcodeScannerInput').focus(); }
 }
 
-// ==================== BARCODE SCANNER FUNCTIONS ====================
-function handleBarcodeEnter(event) {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        processBarcodeInput();
-    }
-}
-
+// ==================== BARCODE SCANNER & GENERATOR ====================
+function handleBarcodeEnter(event) { if (event.key === 'Enter') { event.preventDefault(); processBarcodeInput(); } }
 function processBarcodeInput() {
     const input = document.getElementById('barcodeScannerInput');
     const code = input.value.trim();
     if (!code) return;
-
-    // Search by ISBN/Barcode
     const book = books.find(b => b.isbn && b.isbn.toLowerCase() === code.toLowerCase());
-    
     if (book) {
-        if (book.stock <= 0) {
-            alert(`❌ "${book.title}" is out of stock!`);
-        } else {
-            addToCart(book.id);
-            // Play a subtle beep sound (optional)
-            playBeep();
-        }
-    } else {
-        alert(`❌ Product not found for Barcode/ISBN: ${code}\n\nPlease check inventory.`);
-    }
-    
-    input.value = '';
-    input.focus();
+        if (book.stock <= 0) alert(`❌ "${book.title}" is out of stock!`);
+        else { addToCart(book.id); playBeep(); }
+    } else { alert(`❌ Product not found for Barcode/ISBN: ${code}\n\nPlease check inventory.`); }
+    input.value = ''; input.focus();
 }
+function playBeep() { try { const audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const oscillator = audioCtx.createOscillator(); const gainNode = audioCtx.createGain(); oscillator.connect(gainNode); gainNode.connect(audioCtx.destination); oscillator.type = 'sine'; oscillator.frequency.value = 800; gainNode.gain.value = 0.1; oscillator.start(); setTimeout(() => oscillator.stop(), 100); } catch(e) {} }
 
-function playBeep() {
-    try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        oscillator.type = 'sine';
-        oscillator.frequency.value = 800;
-        gainNode.gain.value = 0.1;
-        oscillator.start();
-        setTimeout(() => oscillator.stop(), 100);
-    } catch(e) {}
-}
-
-function toggleCameraScanner() {
-    const readerDiv = document.getElementById('reader');
-    if (readerDiv.style.display === 'block') {
-        stopCameraScanner();
-    } else {
-        startCameraScanner();
-    }
-}
-
+function toggleCameraScanner() { const readerDiv = document.getElementById('reader'); if (readerDiv.style.display === 'block') stopCameraScanner(); else startCameraScanner(); }
 function startCameraScanner() {
-    const readerDiv = document.getElementById('reader');
-    readerDiv.style.display = 'block';
-    
-    if (html5QrcodeScanner) {
-        html5QrcodeScanner.clear();
-    }
-
+    const readerDiv = document.getElementById('reader'); readerDiv.style.display = 'block';
+    if (html5QrcodeScanner) html5QrcodeScanner.clear();
     html5QrcodeScanner = new Html5Qrcode("reader");
-    const config = { fps: 10, qrbox: { width: 250, height: 150 } };
+    html5QrcodeScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 150 } }, onScanSuccess, onScanFailure).catch(err => { readerDiv.style.display = 'none'; alert("Camera access denied or not available."); });
+}
+function onScanSuccess(decodedText) { document.getElementById('barcodeScannerInput').value = decodedText; processBarcodeInput(); stopCameraScanner(); }
+function onScanFailure(error) {}
+function stopCameraScanner() { const readerDiv = document.getElementById('reader'); if (html5QrcodeScanner && html5QrcodeScanner.isScanning) { html5QrcodeScanner.stop().then(() => { html5QrcodeScanner.clear(); readerDiv.style.display = 'none'; }); } else { readerDiv.style.display = 'none'; } }
+
+// NEW: Generate Random Barcode
+function generateRandomBarcode() {
+    // Generates a 12-digit numeric code (EAN-13 compatible format without check digit calculation for simplicity, Code 128 handles it)
+    let code = 'TBS';
+    for (let i = 0; i < 9; i++) code += Math.floor(Math.random() * 10);
+    document.getElementById('bookISBN').value = code;
+}
+
+// NEW: Print Barcode Label
+function printBarcode(id) {
+    const book = books.find(b => b.id === id);
+    if (!book) return;
+    if (!book.isbn) { alert('This product does not have a Barcode/ISBN. Please edit and add one.'); return; }
     
-    html5QrcodeScanner.start(
-        { facingMode: "environment" }, 
-        config, 
-        onScanSuccess, 
-        onScanFailure
-    ).catch(err => {
-        console.error("Camera start failed", err);
-        readerDiv.style.display = 'none';
-        alert("Camera access denied or not available. Please use a USB scanner.");
-    });
-}
-
-function onScanSuccess(decodedText, decodedResult) {
-    document.getElementById('barcodeScannerInput').value = decodedText;
-    processBarcodeInput();
-    stopCameraScanner();
-}
-
-function onScanFailure(error) {
-    // console.warn(`Code scan error = ${error}`);
-}
-
-function stopCameraScanner() {
-    const readerDiv = document.getElementById('reader');
-    if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
-        html5QrcodeScanner.stop().then(() => {
-            html5QrcodeScanner.clear();
-            readerDiv.style.display = 'none';
-        }).catch(err => {
-            console.error("Failed to stop scanner", err);
+    document.getElementById('printLabelTitle').innerText = book.title;
+    document.getElementById('printLabelPrice').innerText = 'Rs. ' + book.price;
+    document.getElementById('printLabelCode').innerText = book.isbn;
+    
+    // Generate Barcode using JsBarcode
+    try {
+        JsBarcode("#barcodeImage", book.isbn, {
+            format: "CODE128",
+            lineColor: "#000",
+            width: 2,
+            height: 60,
+            displayValue: false,
+            margin: 0
         });
-    } else {
-        readerDiv.style.display = 'none';
+    } catch (e) {
+        alert('Invalid barcode format. Please use numbers or simple letters.');
+        return;
     }
+    
+    new bootstrap.Modal(document.getElementById('barcodePrintModal')).show();
 }
 
 // ==================== MEMBERSHIP HELPERS ====================
@@ -928,7 +913,7 @@ function editBook(id) { const book = books.find(b => b.id === id); if (!book) re
 function cancelEdit() { editingBookId = null; clearForm(); document.getElementById('formTitle').innerText = 'Add New Product'; document.getElementById('addBookBtn').innerHTML = '<i class="bi bi-plus-lg"></i> Add Product'; document.getElementById('addBookBtn').classList.remove('btn-warning'); document.getElementById('cancelEditBtn').style.display = 'none'; document.getElementById('inventoryFormCard').classList.remove('editing-mode'); }
 function clearForm() { ['bookTitle','bookAuthor','bookPublisher','bookISBN','bookPrice','bookCost','bookStock','bookThumbURL'].forEach(id => document.getElementById(id).value = ''); document.getElementById('bookThumb').value = ''; document.getElementById('thumbPreview').style.display = 'none'; currentThumbData = null; }
 function deleteBook(id) { if (confirm("Delete this product?")) { books = books.filter(b => b.id !== id); saveData(); renderInventory(); renderPOSBooks(); if (editingBookId === id) cancelEdit(); } }
-function renderInventory() { const tbody = document.getElementById('inventoryTable'); const filter = document.getElementById('categoryFilter').value; tbody.innerHTML = ''; const filtered = filter ? books.filter(b => b.category === filter) : books; filtered.forEach(book => { const thumbHTML = book.thumbnail ? `<img src="${book.thumbnail}" class="book-thumb">` : `<div class="book-thumb-placeholder"><i class="bi bi-image"></i></div>`; tbody.innerHTML += `<tr><td>${thumbHTML}</td><td>${book.title}</td><td>${book.author || '-'}</td><td><small>${book.isbn || '-'}</small></td><td><span class="badge bg-secondary">${book.category}</span></td><td>Rs. ${book.price}</td><td>${book.stock <= 5 ? '<span class="text-danger fw-bold">'+book.stock+'</span>' : book.stock}</td><td><button class="btn btn-sm btn-warning me-1" onclick="editBook(${book.id})"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-danger" onclick="deleteBook(${book.id})"><i class="bi bi-trash"></i></button></td></tr>`; }); }
+function renderInventory() { const tbody = document.getElementById('inventoryTable'); const filter = document.getElementById('categoryFilter').value; tbody.innerHTML = ''; const filtered = filter ? books.filter(b => b.category === filter) : books; filtered.forEach(book => { const thumbHTML = book.thumbnail ? `<img src="${book.thumbnail}" class="book-thumb">` : `<div class="book-thumb-placeholder"><i class="bi bi-image"></i></div>`; tbody.innerHTML += `<tr><td>${thumbHTML}</td><td>${book.title}</td><td>${book.author || '-'}</td><td><small>${book.isbn || '-'}</small></td><td><span class="badge bg-secondary">${book.category}</span></td><td>Rs. ${book.price}</td><td>${book.stock <= 5 ? '<span class="text-danger fw-bold">'+book.stock+'</span>' : book.stock}</td><td><button class="btn btn-sm btn-info me-1" onclick="printBarcode(${book.id})" title="Print Barcode Label"><i class="bi bi-upc"></i></button><button class="btn btn-sm btn-warning me-1" onclick="editBook(${book.id})"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-danger" onclick="deleteBook(${book.id})"><i class="bi bi-trash"></i></button></td></tr>`; }); }
 
 // ==================== POS ====================
 function renderPOSBooks() { const container = document.getElementById('posBooksList'); const search = document.getElementById('searchBook').value.toLowerCase(); container.innerHTML = ''; const filtered = books.filter(b => b.title.toLowerCase().includes(search) || (b.author && b.author.toLowerCase().includes(search)) || b.category.toLowerCase().includes(search)); if (filtered.length === 0) { container.innerHTML = '<p class="text-muted">No products found.</p>'; return; } filtered.forEach(book => { const isOut = book.stock <= 0; const thumbHTML = book.thumbnail ? `<img src="${book.thumbnail}" style="width:100%;height:100px;object-fit:cover;border-radius:4px;margin-bottom:8px;">` : `<div style="width:100%;height:100px;background:#ddd;border-radius:4px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;color:#999;"><i class="bi bi-image fs-1"></i></div>`; container.innerHTML += `<div class="col-md-4 mb-3"><div class="card pos-book-card h-100 ${isOut ? 'opacity-50' : ''}" onclick="${isOut ? '' : `addToCart(${book.id})`}"><div class="card-body p-2">${thumbHTML}<span class="badge bg-info mb-1">${book.category}</span><h6 class="card-title mb-1" style="font-size:14px;">${book.title}</h6><p class="card-text text-muted small mb-1">${book.author || ''}</p><div class="d-flex justify-content-between align-items-center"><span class="text-primary fw-bold">Rs. ${book.price}</span><span class="badge ${isOut ? 'bg-danger' : 'bg-success'}">${isOut ? 'Out' : 'Stock: '+book.stock}</span></div></div></div></div>`; }); }
