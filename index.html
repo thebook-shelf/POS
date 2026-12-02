@@ -7,17 +7,35 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <!-- Barcode Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-    <!-- Barcode Generator Library -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-    
     <style>
         body { background-color: #f4f6f9; overflow-x: hidden; }
         .sidebar { position: fixed; top: 0; left: 0; height: 100vh; width: 240px; background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%); color: white; padding-top: 20px; overflow-y: auto; z-index: 1000; }
-        .sidebar-brand { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .sidebar-brand { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px; }
         .sidebar-brand h4 { margin: 0; font-size: 18px; }
         .sidebar-brand small { font-size: 11px; opacity: 0.8; }
+        .sidebar-datetime {
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 15px;
+            text-align: center;
+            background: rgba(0,0,0,0.15);
+            border-radius: 8px;
+            margin: 0 10px 15px 10px;
+        }
+        .sidebar-datetime .datetime-time {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #ffc107;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+        }
+        .sidebar-datetime .datetime-date {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.85);
+            margin-top: 3px;
+        }
         .nav-item-custom { padding: 12px 20px; color: rgba(255,255,255,0.8); cursor: pointer; transition: 0.2s; border-left: 3px solid transparent; }
         .nav-item-custom:hover { background: rgba(255,255,255,0.1); color: white; }
         .nav-item-custom.active { background: rgba(255,255,255,0.15); color: white; border-left-color: #ffc107; }
@@ -71,30 +89,13 @@
         .expired-badge { background: #dc3545 !important; color: white !important; }
         .membership-info-box { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 0.85rem; }
         .cart-membership-item { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px; border-radius: 5px; margin-bottom: 10px; }
-        
-        /* Barcode Scanner Styles */
         .barcode-input-group { background: #e8f4fd; border: 2px solid #0d6efd; border-radius: 10px; padding: 15px; margin-bottom: 20px; }
         .barcode-input { font-size: 1.2rem; font-weight: bold; letter-spacing: 1px; }
         #reader { width: 100%; border-radius: 10px; overflow: hidden; display: none; margin-top: 10px; }
-
-        /* Barcode Print Label Styles */
-        .barcode-label-container {
-            border: 1px dashed #ccc;
-            padding: 15px;
-            text-align: center;
-            background: white;
-            width: 280px;
-            margin: 0 auto;
-        }
+        .barcode-label-container { border: 1px dashed #ccc; padding: 15px; text-align: center; background: white; width: 280px; margin: 0 auto; }
         .barcode-label-title { font-size: 14px; font-weight: bold; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .barcode-label-price { font-size: 18px; font-weight: 900; color: #d9534f; margin-bottom: 10px; }
-        
-        @media print { 
-            body * { visibility: hidden; } 
-            #barcodePrintArea, #barcodePrintArea * { visibility: visible; } 
-            #barcodePrintArea { position: absolute; left: 0; top: 0; width: 100%; } 
-            .modal-header, .modal-footer, .no-print { display: none !important; } 
-        }
+        @media print { body * { visibility: hidden; } #barcodePrintArea, #barcodePrintArea * { visibility: visible; } #barcodePrintArea { position: absolute; left: 0; top: 0; width: 100%; } .modal-header, .modal-footer, .no-print { display: none !important; } }
         @media (max-width: 768px) { .sidebar { width: 100%; height: auto; position: relative; } .main-content { margin-left: 0; } }
     </style>
 </head>
@@ -106,6 +107,13 @@
         <h4><i class="bi bi-book"></i> The Bookshelf</h4>
         <small>Books, Gifts & More</small>
     </div>
+    
+    <!-- Date & Time Display -->
+    <div class="sidebar-datetime">
+        <div class="datetime-time" id="sidebarTime">00:00:00</div>
+        <div class="datetime-date" id="sidebarDate">Loading...</div>
+    </div>
+    
     <div class="nav-item-custom active" onclick="showPage('dashboard', this)"><i class="bi bi-speedometer2"></i> Dashboard</div>
     <div class="nav-item-custom" onclick="showPage('pos', this)"><i class="bi bi-cart-check"></i> POS Billing</div>
     <div class="nav-item-custom" onclick="showPage('inventory', this)"><i class="bi bi-box-seam"></i> Inventory</div>
@@ -167,7 +175,6 @@
             <div class="card bg-light">
                 <div class="card-header bg-primary text-white"><h5 class="mb-0"><i class="bi bi-receipt"></i> Current Bill</h5></div>
                 <div class="card-body" style="max-height: 450px; overflow-y: auto;">
-                    <button class="btn btn-warning w-100 mb-3 fw-bold" onclick="openMembershipBillingModal()"><i class="bi bi-award-fill"></i> Add Membership Fee</button>
                     <div class="mb-3 p-2 bg-white rounded border">
                         <label class="form-label fw-bold small mb-1"><i class="bi bi-person-badge"></i> Member Code</label>
                         <div class="input-group input-group-sm">
@@ -425,58 +432,6 @@
     </div>
 </div>
 
-<!-- MEMBERSHIP BILLING MODAL -->
-<div class="modal fade" id="membershipBillingModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title"><i class="bi bi-award-fill"></i> Membership Billing</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Customer Phone Number *</label>
-                    <div class="input-group">
-                        <input type="text" id="memBillPhone" class="form-control" placeholder="Enter 10-digit phone" maxlength="10">
-                        <button class="btn btn-outline-primary" onclick="findMemberForBilling()"><i class="bi bi-search"></i> Find</button>
-                    </div>
-                    <small class="text-muted">Existing member ko lagi Renewal, naya ko lagi New Join</small>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Customer Name *</label>
-                    <input type="text" id="memBillName" class="form-control" placeholder="Full Name">
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">Membership Type *</label>
-                        <select id="memBillType" class="form-select" onchange="updateMembershipBillingPrice()">
-                            <option value="">Select Type</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">Action *</label>
-                        <select id="memBillAction" class="form-select">
-                            <option value="join">New Join</option>
-                            <option value="renew">Renewal</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Price (Rs.)</label>
-                    <input type="number" id="memBillPrice" class="form-control" readonly style="background: #e9ecef; font-weight: bold; font-size: 1.2rem;">
-                </div>
-                <div class="alert alert-info small mb-0">
-                    <i class="bi bi-info-circle"></i> Bill checkout garda yo amount total ma add hunchha ra member automatically create/renew hunchha.
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-warning fw-bold" onclick="addMembershipToBill()"><i class="bi bi-cart-plus"></i> Add to Bill</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- BARCODE PRINT MODAL -->
 <div class="modal fade" id="barcodePrintModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -688,7 +643,7 @@
                     <p><strong>The Bookshelf POS</strong></p>
                     <p class="small mb-0">Books, Gifts & More</p>
                     <p class="small mb-0">PAN No: 1234678</p>
-                    <p class="small text-muted mb-0 mt-2">Version 16.0 - Barcode Generator Integrated</p>
+                    <p class="small text-muted mb-0 mt-2">Version 18.0 - Sidebar DateTime & Edit Upgrade</p>
                 </div>
             </div>
         </div>
@@ -756,6 +711,33 @@ function saveData() {
     localStorage.setItem('pos_promotions', JSON.stringify(promotions));
 }
 
+// ==================== SIDEBAR DATE & TIME ====================
+function updateSidebarDateTime() {
+    const now = new Date();
+    
+    // Time in 12-hour format
+    let hours = now.getHours();
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const timeStr = `${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+    
+    // Date
+    const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
+    const dateStr = now.toLocaleDateString('en-US', options);
+    
+    const timeEl = document.getElementById('sidebarTime');
+    const dateEl = document.getElementById('sidebarDate');
+    if (timeEl) timeEl.innerText = timeStr;
+    if (dateEl) dateEl.innerText = dateStr;
+}
+
+// Start real-time clock
+setInterval(updateSidebarDateTime, 1000);
+updateSidebarDateTime();
+
 // ==================== NAVIGATION ====================
 function showPage(pageId, element) {
     document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
@@ -771,7 +753,7 @@ function showPage(pageId, element) {
     if (pageId === 'settings') renderMembershipTypesDisplay();
     if (pageId === 'customers') { renderAllCustomers(); renderMembers(); renderGuests(); loadMemberTypeDropdown(); }
     if (pageId === 'promotions') renderPromotions();
-    if (pageId === 'pos') { loadPromotionDropdown(); loadMembershipBillingDropdown(); document.getElementById('barcodeScannerInput').focus(); }
+    if (pageId === 'pos') { document.getElementById('barcodeScannerInput').focus(); }
 }
 
 // ==================== BARCODE SCANNER & GENERATOR ====================
@@ -800,15 +782,12 @@ function onScanSuccess(decodedText) { document.getElementById('barcodeScannerInp
 function onScanFailure(error) {}
 function stopCameraScanner() { const readerDiv = document.getElementById('reader'); if (html5QrcodeScanner && html5QrcodeScanner.isScanning) { html5QrcodeScanner.stop().then(() => { html5QrcodeScanner.clear(); readerDiv.style.display = 'none'; }); } else { readerDiv.style.display = 'none'; } }
 
-// NEW: Generate Random Barcode
 function generateRandomBarcode() {
-    // Generates a 12-digit numeric code (EAN-13 compatible format without check digit calculation for simplicity, Code 128 handles it)
     let code = 'TBS';
     for (let i = 0; i < 9; i++) code += Math.floor(Math.random() * 10);
     document.getElementById('bookISBN').value = code;
 }
 
-// NEW: Print Barcode Label
 function printBarcode(id) {
     const book = books.find(b => b.id === id);
     if (!book) return;
@@ -818,21 +797,11 @@ function printBarcode(id) {
     document.getElementById('printLabelPrice').innerText = 'Rs. ' + book.price;
     document.getElementById('printLabelCode').innerText = book.isbn;
     
-    // Generate Barcode using JsBarcode
     try {
         JsBarcode("#barcodeImage", book.isbn, {
-            format: "CODE128",
-            lineColor: "#000",
-            width: 2,
-            height: 60,
-            displayValue: false,
-            margin: 0
+            format: "CODE128", lineColor: "#000", width: 2, height: 60, displayValue: false, margin: 0
         });
-    } catch (e) {
-        alert('Invalid barcode format. Please use numbers or simple letters.');
-        return;
-    }
-    
+    } catch (e) { alert('Invalid barcode format.'); return; }
     new bootstrap.Modal(document.getElementById('barcodePrintModal')).show();
 }
 
@@ -840,16 +809,37 @@ function printBarcode(id) {
 function getMemberTypeById(id) { return membershipTypes.find(t => t.id === id) || membershipTypes[0]; }
 function getMemberTypeClass(typeName) { const name = (typeName || '').toLowerCase(); if (name === 'non-member') return 'non-member'; if (name === 'monthly') return 'monthly'; if (name === 'lifetime') return 'lifetime'; return 'non-member'; }
 function getMemberTypeBadgeClass(typeName) { const name = (typeName || '').toLowerCase(); if (name === 'non-member') return 'badge-non-member'; if (name === 'monthly') return 'badge-monthly'; if (name === 'lifetime') return 'badge-lifetime'; return 'badge-non-member'; }
-function isMemberActive(member) { if (!member) return false; const type = getMemberTypeById(member.typeId); if (type.duration === 'lifetime' || type.duration === 'free') return true; if (type.duration === 'monthly') { if (!member.subscriptionExpiryDate) return false; return new Date(member.subscriptionExpiryDate) > new Date(); } return true; }
-function getMemberStatus(member) { if (!member) return { active: false, text: 'Inactive', class: 'expired-badge' }; const type = getMemberTypeById(member.typeId); if (type.duration === 'lifetime') return { active: true, text: 'Lifetime Active', class: 'badge-lifetime' }; if (type.duration === 'free') return { active: true, text: 'Non-Member', class: 'badge-non-member' }; if (type.duration === 'monthly') { if (!member.subscriptionExpiryDate) return { active: false, text: 'No Subscription', class: 'expired-badge' }; const expiry = new Date(member.subscriptionExpiryDate); const now = new Date(); if (expiry <= now) return { active: false, text: `Expired ${Math.floor((now - expiry) / (1000 * 60 * 60 * 24))}d ago`, class: 'expired-badge' }; return { active: true, text: `Active (${Math.ceil((expiry - now) / (1000 * 60 * 60 * 24))}d left)`, class: 'badge-monthly' }; } return { active: false, text: 'Unknown', class: 'expired-badge' }; }
-function isBirthdayToday(member) { if (!member.birthday) return false; const bday = new Date(member.birthday); const today = new Date(); return bday.getMonth() === today.getMonth() && bday.getDate() === today.getDate(); }
 
-// ==================== MEMBERSHIP BILLING ====================
-function loadMembershipBillingDropdown() { const sel = document.getElementById('memBillType'); sel.innerHTML = '<option value="">Select Type</option>'; membershipTypes.filter(t => t.name !== 'Non-Member').forEach(t => { sel.innerHTML += `<option value="${t.id}">${t.name} - Rs. ${t.price}</option>`; }); }
-function openMembershipBillingModal() { document.getElementById('memBillPhone').value = ''; document.getElementById('memBillName').value = ''; document.getElementById('memBillType').value = ''; document.getElementById('memBillAction').value = 'join'; document.getElementById('memBillPrice').value = ''; new bootstrap.Modal(document.getElementById('membershipBillingModal')).show(); }
-function findMemberForBilling() { const phone = document.getElementById('memBillPhone').value.trim(); if (!phone || phone.length < 10) { alert('Please enter valid phone number!'); return; } const member = members.find(m => m.phone === phone); if (member) { document.getElementById('memBillName').value = member.name; document.getElementById('memBillAction').value = 'renew'; const type = getMemberTypeById(member.typeId); if (type.name !== 'Non-Member') document.getElementById('memBillType').value = type.id; updateMembershipBillingPrice(); } else { document.getElementById('memBillName').value = ''; document.getElementById('memBillAction').value = 'join'; } }
-function updateMembershipBillingPrice() { const typeId = parseInt(document.getElementById('memBillType').value); if (!typeId) { document.getElementById('memBillPrice').value = ''; return; } const type = getMemberTypeById(typeId); document.getElementById('memBillPrice').value = type.price; }
-function addMembershipToBill() { const phone = document.getElementById('memBillPhone').value.trim(); const name = document.getElementById('memBillName').value.trim(); const typeId = parseInt(document.getElementById('memBillType').value); const action = document.getElementById('memBillAction').value; const price = parseFloat(document.getElementById('memBillPrice').value); if (!phone || phone.length < 10) { alert('Please enter valid phone number!'); return; } if (!name) { alert('Please enter customer name!'); return; } if (!typeId) { alert('Please select membership type!'); return; } const type = getMemberTypeById(typeId); const title = `Membership Fee - ${type.name} (${action === 'join' ? 'New Join' : 'Renewal'})`; cart.push({ id: 'MEM_FEE_' + Date.now(), title: title, price: price, qty: 1, category: 'Membership', discountPercent: 0, isMembershipFee: true, memberPhone: phone, memberName: name, memberTypeId: typeId, memberAction: action }); bootstrap.Modal.getInstance(document.getElementById('membershipBillingModal')).hide(); renderCart(); alert(`✅ ${title} added to bill! (Rs. ${price})`); }
+function isMemberActive(member) { 
+    if (!member) return false; 
+    const type = getMemberTypeById(member.typeId); 
+    if (type.duration === 'lifetime' || type.duration === 'free') return true; 
+    if (type.duration === 'monthly') { 
+        if (!member.subscriptionExpiryDate) return false; 
+        return new Date(member.subscriptionExpiryDate) > new Date(); 
+    } 
+    return true; 
+}
+
+function getMemberStatus(member) { 
+    if (!member) return { active: false, text: 'Inactive', class: 'expired-badge', daysLeft: 0 }; 
+    const type = getMemberTypeById(member.typeId); 
+    if (type.duration === 'lifetime') return { active: true, text: 'Lifetime Active', class: 'badge-lifetime', daysLeft: 9999 }; 
+    if (type.duration === 'free') return { active: true, text: 'Non-Member', class: 'badge-non-member', daysLeft: 0 }; 
+    if (type.duration === 'monthly') { 
+        if (!member.subscriptionExpiryDate) return { active: false, text: 'No Subscription', class: 'expired-badge', daysLeft: 0 }; 
+        const expiry = new Date(member.subscriptionExpiryDate); 
+        const now = new Date(); 
+        const diffTime = expiry - now; 
+        const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+        if (daysLeft <= 0) return { active: false, text: `Expired`, class: 'expired-badge', daysLeft: daysLeft }; 
+        if (daysLeft <= 7) return { active: true, text: `Expiring in ${daysLeft}d`, class: 'badge-monthly', daysLeft: daysLeft }; 
+        return { active: true, text: `Active (${daysLeft}d left)`, class: 'badge-monthly', daysLeft: daysLeft }; 
+    } 
+    return { active: false, text: 'Unknown', class: 'expired-badge', daysLeft: 0 }; 
+}
+
+function isBirthdayToday(member) { if (!member.birthday) return false; const bday = new Date(member.birthday); const today = new Date(); return bday.getMonth() === today.getMonth() && bday.getDate() === today.getDate(); }
 
 // ==================== CSV EXPORT ====================
 function escapeCSV(value) { if (value === null || value === undefined) return ''; const str = String(value); if (str.includes(',') || str.includes('"') || str.includes('\n')) return '"' + str.replace(/"/g, '""') + '"'; return str; }
@@ -862,13 +852,54 @@ function searchCustomers() { const query = document.getElementById('customerSear
 function clearCustomerSearch() { document.getElementById('customerSearchInput').value = ''; document.getElementById('searchResultsInfo').style.display = 'none'; renderAllCustomers(); renderMembers(); renderGuests(); }
 function renderMembersList(filteredMembers) { const container = document.getElementById('membersList'); container.innerHTML = ''; const list = filteredMembers || members; if (list.length === 0) { container.innerHTML = '<p class="text-muted">No members found.</p>'; return; } list.forEach(member => { container.innerHTML += createMemberCardHTML(member, true); }); }
 function renderGuestsList(filteredGuests) { const container = document.getElementById('guestsList'); container.innerHTML = ''; const list = filteredGuests || guestCustomers; if (list.length === 0) { container.innerHTML = '<p class="text-muted">No guest customers found.</p>'; return; } list.forEach(guest => { container.innerHTML += createGuestCardHTML(guest, true); }); }
-function createMemberCardHTML(member, showViewBtn = false) { const type = getMemberTypeById(member.typeId); const typeClass = getMemberTypeClass(type.name); const status = getMemberStatus(member); const viewBtn = showViewBtn ? `<button class="btn btn-sm btn-light me-1" onclick="viewCustomerDetails(${member.id}, 'member')"><i class="bi bi-eye"></i> View</button>` : ''; const renewBtn = (type.duration === 'monthly' && !status.active) ? `<button class="btn btn-sm btn-warning me-1" onclick="renewMembership(${member.id})"><i class="bi bi-arrow-clockwise"></i> Renew</button>` : ''; const upgradeBtn = (type.name !== 'Lifetime') ? `<button class="btn btn-sm btn-light me-1" onclick="upgradeToLifetime(${member.id})"><i class="bi bi-arrow-up-circle"></i> Upgrade</button>` : ''; const birthdayInfo = member.birthday ? `<div><i class="bi bi-cake2"></i> Birthday: ${member.birthday}</div>` : ''; const subscriptionInfo = type.duration === 'monthly' ? `<div class="membership-info-box"><i class="bi bi-calendar-check"></i> Expires: ${member.subscriptionExpiryDate || 'N/A'}<br><span class="membership-badge ${status.class}">${status.text}</span></div>` : (type.duration === 'lifetime' ? `<div class="membership-info-box"><i class="bi bi-infinity"></i> Lifetime Member</div>` : ''); return `<div class="col-md-6 col-lg-4"><div class="member-card ${typeClass}"><div class="d-flex justify-content-between align-items-start mb-2"><div><h5 class="mb-0">${member.name}</h5><small>${type.name} • Rs. ${type.price}</small></div><span class="membership-badge ${status.class}">${type.name}</span></div><div class="mb-2"><small>Member Code:</small><div class="member-code">${member.code}</div></div><div class="mb-2"><div class="points-display"><i class="bi bi-star"></i> ${member.points || 0} Points</div></div><div class="small mb-2"><div><i class="bi bi-phone"></i> ${member.phone}</div>${member.email ? `<div><i class="bi bi-envelope"></i> ${member.email}</div>` : ''}${birthdayInfo}<div><i class="bi bi-calendar"></i> Joined: ${member.joinDate}</div>${subscriptionInfo}</div><div class="d-flex justify-content-between border-top border-white border-opacity-25 pt-2 small"><span>Purchases: <strong>${member.totalPurchases || 0}</strong></span><span>Spent: <strong>Rs. ${member.totalSpent || 0}</strong></span></div><div class="mt-2 d-flex gap-1 flex-wrap">${viewBtn}${renewBtn}${upgradeBtn}<button class="btn btn-sm btn-light flex-fill" onclick="editMember(${member.id})"><i class="bi bi-pencil"></i> Edit</button><button class="btn btn-sm btn-outline-light" onclick="deleteMember(${member.id})"><i class="bi bi-trash"></i></button></div></div></div>`; }
+
+function createMemberCardHTML(member, showViewBtn = false) { 
+    const type = getMemberTypeById(member.typeId); 
+    const typeClass = getMemberTypeClass(type.name); 
+    const status = getMemberStatus(member); 
+    const viewBtn = showViewBtn ? `<button class="btn btn-sm btn-light me-1" onclick="viewCustomerDetails(${member.id}, 'member')"><i class="bi bi-eye"></i> View</button>` : ''; 
+    const canRenew = (type.duration === 'monthly' && status.daysLeft !== undefined && status.daysLeft <= 7);
+    const renewBtn = canRenew ? `<button class="btn btn-sm btn-warning me-1" onclick="renewMembership(${member.id})"><i class="bi bi-arrow-clockwise"></i> Renew</button>` : ''; 
+    const upgradeBtn = (type.name !== 'Lifetime') ? `<button class="btn btn-sm btn-light me-1" onclick="upgradeToLifetime(${member.id})"><i class="bi bi-arrow-up-circle"></i> Upgrade</button>` : ''; 
+    const birthdayInfo = member.birthday ? `<div><i class="bi bi-cake2"></i> Birthday: ${member.birthday}</div>` : ''; 
+    const subscriptionInfo = type.duration === 'monthly' ? `<div class="membership-info-box"><i class="bi bi-calendar-check"></i> Expires: ${member.subscriptionExpiryDate || 'N/A'}<br><span class="membership-badge ${status.class}">${status.text}</span></div>` : (type.duration === 'lifetime' ? `<div class="membership-info-box"><i class="bi bi-infinity"></i> Lifetime Member</div>` : ''); 
+    return `<div class="col-md-6 col-lg-4"><div class="member-card ${typeClass}"><div class="d-flex justify-content-between align-items-start mb-2"><div><h5 class="mb-0">${member.name}</h5><small>${type.name} • Rs. ${type.price}</small></div><span class="membership-badge ${status.class}">${type.name}</span></div><div class="mb-2"><small>Member Code:</small><div class="member-code">${member.code}</div></div><div class="mb-2"><div class="points-display"><i class="bi bi-star"></i> ${member.points || 0} Points</div></div><div class="small mb-2"><div><i class="bi bi-phone"></i> ${member.phone}</div>${member.email ? `<div><i class="bi bi-envelope"></i> ${member.email}</div>` : ''}${birthdayInfo}<div><i class="bi bi-calendar"></i> Joined: ${member.joinDate}</div>${subscriptionInfo}</div><div class="d-flex justify-content-between border-top border-white border-opacity-25 pt-2 small"><span>Purchases: <strong>${member.totalPurchases || 0}</strong></span><span>Spent: <strong>Rs. ${member.totalSpent || 0}</strong></span></div><div class="mt-2 d-flex gap-1 flex-wrap">${viewBtn}${renewBtn}${upgradeBtn}<button class="btn btn-sm btn-light flex-fill" onclick="editMember(${member.id})"><i class="bi bi-pencil"></i> Edit</button><button class="btn btn-sm btn-outline-light" onclick="deleteMember(${member.id})"><i class="bi bi-trash"></i></button></div></div></div>`; 
+}
+
 function createGuestCardHTML(guest, showViewBtn = false) { const viewBtn = showViewBtn ? `<button class="btn btn-sm btn-outline-primary me-1" onclick="viewCustomerDetails(${guest.id}, 'guest')"><i class="bi bi-eye"></i> View</button>` : ''; return `<div class="col-md-6 col-lg-4"><div class="customer-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><h5 class="mb-0">${guest.name || 'Guest Customer'}</h5><span class="membership-badge badge-non-member">Guest</span></div><div class="points-display"><i class="bi bi-star"></i> ${guest.points || 0}</div></div><div class="small mb-2"><div><i class="bi bi-phone"></i> ${guest.phone}</div><div><i class="bi bi-calendar"></i> Since: ${guest.joinDate || 'N/A'}</div></div><div class="d-flex justify-content-between border-top pt-2 small"><span>Purchases: <strong>${guest.totalPurchases || 0}</strong></span><span>Spent: <strong>Rs. ${guest.totalSpent || 0}</strong></span></div><div class="mt-2">${viewBtn}<button class="btn btn-sm btn-outline-danger" onclick="deleteGuest(${guest.id})"><i class="bi bi-trash"></i> Delete</button></div></div></div>`; }
 
 function viewCustomerDetails(id, type) { let customer = type === 'member' ? members.find(m => m.id === id) : guestCustomers.find(g => g.id === id); if (!customer) { alert('Customer not found!'); return; } currentViewingCustomer = customer; currentViewingType = type; const customerHistory = salesHistory.filter(sale => { if (!sale.customerInfo) return false; return type === 'member' ? (sale.customerInfo.isMember && sale.customerInfo.id === id) : (!sale.customerInfo.isMember && sale.customerInfo.id === id); }); const initial = customer.name ? customer.name.charAt(0).toUpperCase() : (type === 'member' ? 'M' : 'G'); document.getElementById('detailAvatar').innerText = initial; document.getElementById('detailName').innerText = customer.name || (type === 'member' ? 'Member' : 'Guest Customer'); let metaHTML = ''; if (type === 'member') { const memberType = getMemberTypeById(customer.typeId); const status = getMemberStatus(customer); metaHTML = `<div><span class="membership-badge ${getMemberTypeBadgeClass(memberType.name)}">${memberType.name}</span><span class="ms-2 membership-badge ${status.class}">${status.text}</span></div><div class="mt-1"><i class="bi bi-key"></i> Code: <strong>${customer.code}</strong><span class="mx-2">|</span><i class="bi bi-phone"></i> ${customer.phone}${customer.email ? `<span class="mx-2">|</span><i class="bi bi-envelope"></i> ${customer.email}` : ''}</div><div class="mt-1 small"><i class="bi bi-calendar"></i> Member since: ${customer.joinDate}${customer.birthday ? ` | <i class="bi bi-cake2"></i> Birthday: ${customer.birthday}` : ''}${memberType.duration === 'monthly' && customer.subscriptionExpiryDate ? ` | Expires: ${customer.subscriptionExpiryDate}` : ''}</div>`; } else { metaHTML = `<div><span class="membership-badge badge-non-member">Guest Customer</span></div><div class="mt-1"><i class="bi bi-phone"></i> ${customer.phone}</div><div class="mt-1 small"><i class="bi bi-calendar"></i> Since: ${customer.joinDate || 'N/A'}</div>`; } document.getElementById('detailMeta').innerHTML = metaHTML; document.getElementById('detailPoints').innerText = customer.points || 0; const totalSpent = customer.totalSpent || 0; const totalPurchases = customer.totalPurchases || 0; const totalEarned = customerHistory.reduce((sum, s) => sum + (s.pointsEarned || 0), 0); const totalRedeemed = customerHistory.reduce((sum, s) => sum + (s.pointsRedeemed || 0), 0); document.getElementById('detailPurchases').innerText = totalPurchases; document.getElementById('detailSpent').innerText = 'Rs. ' + totalSpent.toLocaleString(); document.getElementById('detailEarned').innerText = totalEarned; document.getElementById('detailRedeemed').innerText = totalRedeemed; let overviewHTML = ''; if (type === 'member') { const memberType = getMemberTypeById(customer.typeId); const status = getMemberStatus(customer); const minRedeem = memberType.minRedeemPoints; const canRedeem = (customer.points || 0) >= minRedeem; overviewHTML = `<div class="row g-3"><div class="col-md-4"><div class="p-3 border rounded h-100"><h6><i class="bi bi-book text-primary"></i> Book Discount</h6><div class="h2 text-primary mb-0">${memberType.bookDiscount}% OFF</div><small class="text-muted">On all books</small></div></div><div class="col-md-4"><div class="p-3 border rounded h-100"><h6><i class="bi bi-box text-success"></i> Non-Book Discount</h6><div class="h2 text-success mb-0">${memberType.nonBookDiscount}% OFF</div><small class="text-muted">On gifts, stationery, etc.</small></div></div><div class="col-md-4"><div class="p-3 border rounded h-100"><h6><i class="bi bi-star text-warning"></i> Points Status</h6><div class="h2 text-warning mb-0">${customer.points || 0} pts</div><small class="text-muted">${canRedeem ? '<span class="text-success">✓ Ready to redeem!</span>' : 'Need '+(minRedeem - (customer.points || 0))+' more points'}</small></div></div></div><div class="mt-3 p-3 bg-light rounded"><h6><i class="bi bi-info-circle"></i> Membership Details</h6><table class="table table-sm table-borderless mb-0"><tr><td class="text-muted" style="width:40%;">Member Code:</td><td><strong>${customer.code}</strong></td></tr><tr><td class="text-muted">Membership Type:</td><td><strong>${memberType.name}</strong> (Rs. ${memberType.price})</td></tr><tr><td class="text-muted">Duration:</td><td><strong>${memberType.duration}</strong></td></tr><tr><td class="text-muted">Status:</td><td><span class="membership-badge ${status.class}">${status.text}</span></td></tr><tr><td class="text-muted">Points Earn Rate:</td><td><strong>1 point per Rs. ${memberType.pointsEarnRate} spent</strong></td></tr><tr><td class="text-muted">Points Redeem Rate:</td><td><strong>${memberType.pointsRedeemRate} point${memberType.pointsRedeemRate > 1 ? 's' : ''} = Rs. 1</strong></td></tr><tr><td class="text-muted">Min. Points to Redeem:</td><td><strong>${minRedeem} points</strong></td></tr>${memberType.offerExtraDiscount > 0 ? `<tr><td class="text-muted">Extra Offer Discount:</td><td><strong>+${memberType.offerExtraDiscount}% during offers</strong></td></tr>` : ''}${memberType.birthdayBonus ? '<tr><td class="text-muted">Birthday Bonus:</td><td><strong>✅ Extra points & gifts</strong></td></tr>' : ''}${memberType.specialRedeem ? `<tr><td class="text-muted">Special Redeem:</td><td><strong>🎁 ${memberType.specialRedeemDesc}</strong></td></tr>` : ''}<tr><td class="text-muted">Phone:</td><td>${customer.phone}</td></tr>${customer.email ? `<tr><td class="text-muted">Email:</td><td>${customer.email}</td></tr>` : ''}${customer.birthday ? `<tr><td class="text-muted">Birthday:</td><td>${customer.birthday}</td></tr>` : ''}<tr><td class="text-muted">Join Date:</td><td>${customer.joinDate}</td></tr>${memberType.duration === 'monthly' ? `<tr><td class="text-muted">Subscription Start:</td><td>${customer.subscriptionStartDate || 'N/A'}</td></tr><tr><td class="text-muted">Subscription Expiry:</td><td>${customer.subscriptionExpiryDate || 'N/A'}</td></tr>` : ''}</table></div>`; } else { const nonMemberType = membershipTypes[0]; overviewHTML = `<div class="row g-3"><div class="col-md-6"><div class="p-3 border rounded h-100"><h6><i class="bi bi-person text-info"></i> Guest Status</h6><div class="h5 text-info mb-0">Walk-in Customer</div><small class="text-muted">Can upgrade to membership anytime</small></div></div><div class="col-md-6"><div class="p-3 border rounded h-100"><h6><i class="bi bi-star text-warning"></i> Points Balance</h6><div class="h2 text-warning mb-0">${customer.points || 0} pts</div><small class="text-muted">Min. ${nonMemberType.minRedeemPoints} points to redeem</small></div></div></div><div class="mt-3 p-3 bg-light rounded"><h6><i class="bi bi-info-circle"></i> Guest Information</h6><table class="table table-sm table-borderless mb-0"><tr><td class="text-muted" style="width:40%;">Phone:</td><td><strong>${customer.phone}</strong></td></tr><tr><td class="text-muted">Join Date:</td><td>${customer.joinDate || 'N/A'}</td></tr><tr><td class="text-muted">Total Purchases:</td><td>${totalPurchases}</td></tr><tr><td class="text-muted">Total Spent:</td><td>Rs. ${totalSpent.toLocaleString()}</td></tr><tr><td class="text-muted">Points Earn Rate:</td><td><strong>1 point per Rs. ${nonMemberType.pointsEarnRate} spent</strong></td></tr><tr><td class="text-muted">Special Redeem:</td><td><strong>🎁 100 points = 10% off on books</strong></td></tr></table></div><div class="alert alert-info mt-3 mb-0"><i class="bi bi-arrow-up-circle"></i> <strong>Upgrade to Member:</strong> Get better discounts, faster points earning, and birthday bonuses!</div>`; } document.getElementById('detailOverviewContent').innerHTML = overviewHTML; let historyHTML = ''; if (customerHistory.length === 0) { historyHTML = `<div class="text-center py-5"><i class="bi bi-cart-x display-1 text-muted"></i><h5 class="mt-3 text-muted">No purchases yet</h5></div>`; } else { historyHTML = '<div class="table-responsive"><table class="table table-hover"><thead class="table-light"><tr><th>Date</th><th>Items</th><th>Payment</th><th>Points</th><th class="text-end">Total</th></tr></thead><tbody>'; customerHistory.forEach(sale => { const itemsList = sale.items.map(i => `${i.title} ×${i.qty}`).join(', '); const paymentIcons = { 'Cash': '💵', 'Card': '💳', 'Fonepay': '📱' }; const payIcon = paymentIcons[sale.paymentMode] || '💵'; const pointsText = []; if (sale.pointsEarned > 0) pointsText.push(`<span class="text-success">+${sale.pointsEarned}</span>`); if (sale.pointsRedeemed > 0) pointsText.push(`<span class="text-danger">-${sale.pointsRedeemed}</span>`); historyHTML += `<tr><td><small>${sale.date}</small></td><td><small>${itemsList}</small></td><td>${payIcon} ${sale.paymentMode}</td><td>${pointsText.join(' ') || '-'}</td><td class="text-end"><strong>Rs. ${sale.total.toLocaleString()}</strong></td></tr>`; }); historyHTML += '</tbody></table></div>'; } document.getElementById('detailHistoryContent').innerHTML = historyHTML; const minRedeem = type === 'member' ? getMemberTypeById(customer.typeId).minRedeemPoints : membershipTypes[0].minRedeemPoints; const currentPoints = customer.points || 0; const progressPercent = Math.min((currentPoints / minRedeem) * 100, 100); const loyaltyHTML = `<div class="row g-3"><div class="col-md-6"><div class="card border-0 shadow-sm"><div class="card-body"><h6><i class="bi bi-arrow-up-circle text-success"></i> Points Earned</h6><div class="h3 text-success mb-0">${totalEarned}</div><small class="text-muted">Lifetime earned points</small></div></div></div><div class="col-md-6"><div class="card border-0 shadow-sm"><div class="card-body"><h6><i class="bi bi-arrow-down-circle text-danger"></i> Points Redeemed</h6><div class="h3 text-danger mb-0">${totalRedeemed}</div><small class="text-muted">Lifetime redeemed points</small></div></div></div><div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h6><i class="bi bi-star-fill text-warning"></i> Current Balance</h6><div class="d-flex align-items-center mb-2"><div class="h2 text-warning mb-0 me-3">${currentPoints} pts</div><div class="flex-grow-1"><div class="progress" style="height: 20px;"><div class="progress-bar bg-warning" role="progressbar" style="width: ${progressPercent}%">${Math.round(progressPercent)}%</div></div><small class="text-muted">${currentPoints >= minRedeem ? '✓ Ready to redeem!' : (minRedeem - currentPoints) + ' more points needed to redeem'}</small></div></div></div></div></div></div>`; document.getElementById('detailLoyaltyContent').innerHTML = loyaltyHTML; document.getElementById('detailEditBtn').style.display = type === 'member' ? 'block' : 'none'; const modal = new bootstrap.Modal(document.getElementById('customerDetailsModal')); modal.show(); }
+
 function editCustomerFromModal() { if (currentViewingType === 'member' && currentViewingCustomer) { bootstrap.Modal.getInstance(document.getElementById('customerDetailsModal')).hide(); editMember(currentViewingCustomer.id); const membersTab = document.querySelector('[data-bs-target="#membersTab"]'); if (membersTab) new bootstrap.Tab(membersTab).show(); document.getElementById('memberFormTitle').scrollIntoView({ behavior: 'smooth' }); } }
-function renewMembership(memberId) { const member = members.find(m => m.id === memberId); if (!member) return; const type = getMemberTypeById(member.typeId); if (type.duration !== 'monthly') { alert('Only monthly memberships can be renewed!'); return; } if (confirm(`Renew Monthly Membership for Rs. ${type.price}?`)) { const today = new Date(); const expiry = new Date(today); expiry.setDate(expiry.getDate() + 30); member.subscriptionStartDate = today.toISOString().split('T')[0]; member.subscriptionExpiryDate = expiry.toISOString().split('T')[0]; saveData(); renderMembers(); renderAllCustomers(); alert(`✅ Membership renewed!\nNew expiry: ${member.subscriptionExpiryDate}`); } }
-function upgradeToLifetime(memberId) { const member = members.find(m => m.id === memberId); if (!member) return; const lifetimeType = membershipTypes.find(t => t.name === 'Lifetime'); if (!lifetimeType) return; if (confirm(`Upgrade to Lifetime Membership for Rs. ${lifetimeType.price}?`)) { member.typeId = lifetimeType.id; member.subscriptionStartDate = new Date().toISOString().split('T')[0]; member.subscriptionExpiryDate = 'Lifetime'; saveData(); renderMembers(); renderAllCustomers(); alert(`✅ Upgraded to Lifetime Membership!`); } }
+
+function renewMembership(memberId) { 
+    const member = members.find(m => m.id === memberId); 
+    if (!member) return; 
+    const type = getMemberTypeById(member.typeId); 
+    if (type.duration !== 'monthly') { alert('Only monthly memberships can be renewed!'); return; } 
+    const status = getMemberStatus(member);
+    if (status.daysLeft > 7) { alert('⚠️ Renewal is only allowed within 7 days of expiry date or after expiry!'); return; }
+    if (confirm(`Renew Monthly Membership for ${member.name} for Rs. ${type.price}?`)) { 
+        cart.push({ id: 'MEM_REN_' + Date.now(), title: `Membership Renewal - ${type.name} (${member.name})`, price: type.price, qty: 1, category: 'Membership', discountPercent: 0, isMembershipFee: true, memberPhone: member.phone, memberName: member.name, memberTypeId: type.id, memberAction: 'renew' });
+        const posNavBtn = document.querySelector('.nav-item-custom[onclick*="showPage(\'pos\'"]');
+        showPage('pos', posNavBtn);
+        renderCart();
+    } 
+}
+
+function upgradeToLifetime(memberId) { 
+    const member = members.find(m => m.id === memberId); 
+    if (!member) return; 
+    const currentType = getMemberTypeById(member.typeId);
+    if (currentType.name === 'Lifetime') { alert('Already a Lifetime member!'); return; }
+    if (confirm(`Upgrade ${member.name} to Lifetime Membership for Rs. 1499?\n\nThis will add the fee to your POS cart for payment.`)) { 
+        cart.push({ id: 'MEM_UPG_' + Date.now(), title: `Upgrade to Lifetime - ${member.name}`, price: 1499, qty: 1, category: 'Membership', discountPercent: 0, isMembershipFee: true, memberPhone: member.phone, memberName: member.name, memberTypeId: 3, memberAction: 'upgrade' });
+        const posNavBtn = document.querySelector('.nav-item-custom[onclick*="showPage(\'pos\'"]');
+        showPage('pos', posNavBtn);
+        renderCart();
+    } 
+}
+
 function renderAllCustomers() { const container = document.getElementById('allCustomersList'); const allCustomers = []; members.forEach(m => { allCustomers.push({ ...m, customerType: 'member' }); }); guestCustomers.forEach(g => { allCustomers.push({ ...g, customerType: 'guest' }); }); allCustomers.sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0)); if (allCustomers.length === 0) { container.innerHTML = '<p class="text-muted">No customers yet.</p>'; return; } container.innerHTML = ''; allCustomers.forEach(c => { if (c.customerType === 'member') container.innerHTML += createMemberCardHTML(c, true); else container.innerHTML += createGuestCardHTML(c, true); }); }
 function renderMembers() { renderMembersList(members); }
 function renderGuests() { renderGuestsList(guestCustomers); }
@@ -881,8 +912,120 @@ function resetMembershipTypes() { if (confirm('Reset membership types to default
 // ==================== MEMBERS ====================
 function loadMemberTypeDropdown() { const sel = document.getElementById('memType'); sel.innerHTML = ''; membershipTypes.filter(t => t.name !== 'Non-Member').forEach(t => { sel.innerHTML += `<option value="${t.id}">${t.name} (Rs. ${t.price})</option>`; }); }
 function generateMemberCode() { const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; let code = 'TBS-'; for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length)); if (members.some(m => m.code === code)) return generateMemberCode(); return code; }
-function saveMember() { const name = document.getElementById('memName').value.trim(); const phone = document.getElementById('memPhone').value.trim(); const email = document.getElementById('memEmail').value.trim(); const birthday = document.getElementById('memBirthday').value; const typeId = parseInt(document.getElementById('memType').value); if (!name || !phone) { alert("Please fill Name and Phone!"); return; } const type = getMemberTypeById(typeId); if (editingMemberId) { const member = members.find(m => m.id === editingMemberId); if (member) { member.name = name; member.phone = phone; member.email = email; member.birthday = birthday; member.typeId = typeId; if (member.typeId !== typeId) { if (type.duration === 'monthly') { const today = new Date(); const expiry = new Date(today); expiry.setDate(expiry.getDate() + 30); member.subscriptionStartDate = today.toISOString().split('T')[0]; member.subscriptionExpiryDate = expiry.toISOString().split('T')[0]; } else if (type.duration === 'lifetime') { member.subscriptionStartDate = new Date().toISOString().split('T')[0]; member.subscriptionExpiryDate = 'Lifetime'; } else { member.subscriptionStartDate = ''; member.subscriptionExpiryDate = ''; } } } alert('✅ Member updated!'); cancelMemberEdit(); saveData(); renderMembers(); renderAllCustomers(); clearMemberForm(); } else { const code = generateMemberCode(); const today = new Date(); const newMember = { id: Date.now(), code, name, phone, email, birthday, typeId, joinDate: today.toISOString().split('T')[0], subscriptionStartDate: type.duration === 'free' ? '' : today.toISOString().split('T')[0], subscriptionExpiryDate: type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : (type.duration === 'lifetime' ? 'Lifetime' : ''), totalSpent: 0, totalPurchases: 0, points: 0 }; members.push(newMember); const title = `Membership Fee - ${type.name} (New Join)`; cart.push({ id: 'MEM_FEE_' + Date.now(), title: title, price: type.price, qty: 1, category: 'Membership', discountPercent: 0, isMembershipFee: true, memberPhone: phone, memberName: name, memberTypeId: typeId, memberAction: 'join' }); saveData(); renderMembers(); renderAllCustomers(); clearMemberForm(); alert(`✅ Member Created!\n\nCode: ${code}\nType: ${type.name} (Rs. ${type.price})\n\nRedirecting to POS Billing for payment...`); const posNavBtn = document.querySelector('.nav-item-custom[onclick*="showPage(\'pos\'"]'); showPage('pos', posNavBtn); renderCart(); } }
-function editMember(id) { const member = members.find(m => m.id === id); if (!member) return; editingMemberId = id; document.getElementById('memName').value = member.name; document.getElementById('memPhone').value = member.phone; document.getElementById('memEmail').value = member.email || ''; document.getElementById('memBirthday').value = member.birthday || ''; document.getElementById('memType').value = member.typeId; document.getElementById('memberFormTitle').innerText = '✏️ Edit Member'; document.getElementById('addMemberBtn').innerHTML = '<i class="bi bi-check-lg"></i>'; document.getElementById('addMemberBtn').classList.remove('btn-primary'); document.getElementById('addMemberBtn').classList.add('btn-warning'); }
+
+function saveMember() { 
+    const name = document.getElementById('memName').value.trim(); 
+    const phone = document.getElementById('memPhone').value.trim(); 
+    const email = document.getElementById('memEmail').value.trim(); 
+    const birthday = document.getElementById('memBirthday').value; 
+    const typeId = parseInt(document.getElementById('memType').value);
+    if (!name || !phone) { alert("Please fill Name and Phone!"); return; } 
+    const type = getMemberTypeById(typeId);
+    
+    if (editingMemberId) { 
+        const member = members.find(m => m.id === editingMemberId); 
+        if (member) { 
+            const currentTypeName = getMemberTypeById(member.typeId).name;
+            const newTypeName = type.name;
+            
+            // Prevent downgrade from Lifetime
+            if (currentTypeName === 'Lifetime' && newTypeName !== 'Lifetime') {
+                alert("❌ Cannot downgrade from Lifetime membership!");
+                cancelMemberEdit();
+                return;
+            }
+            
+            // If Monthly → Lifetime upgrade via edit, redirect to POS for payment
+            if (currentTypeName === 'Monthly' && newTypeName === 'Lifetime') {
+                if (confirm(`Upgrade ${member.name} to Lifetime Membership?\n\nRs. 1499 will be added to your POS cart for payment.`)) {
+                    cart.push({
+                        id: 'MEM_UPG_' + Date.now(),
+                        title: `Upgrade to Lifetime - ${member.name}`,
+                        price: 1499,
+                        qty: 1,
+                        category: 'Membership',
+                        discountPercent: 0,
+                        isMembershipFee: true,
+                        memberPhone: member.phone,
+                        memberName: member.name,
+                        memberTypeId: 3,
+                        memberAction: 'upgrade'
+                    });
+                    editingMemberId = null;
+                    clearMemberForm();
+                    document.getElementById('memberFormTitle').innerText = 'Add New Member';
+                    document.getElementById('addMemberBtn').innerHTML = '<i class="bi bi-plus-lg"></i>';
+                    document.getElementById('addMemberBtn').classList.remove('btn-warning');
+                    document.getElementById('addMemberBtn').classList.add('btn-primary');
+                    
+                    const posNavBtn = document.querySelector('.nav-item-custom[onclick*="showPage(\'pos\'"]');
+                    showPage('pos', posNavBtn);
+                    renderCart();
+                    return;
+                } else {
+                    cancelMemberEdit();
+                    return;
+                }
+            }
+            
+            // Normal edit (no type change, or same type)
+            member.name = name; 
+            member.phone = phone; 
+            member.email = email; 
+            member.birthday = birthday; 
+            member.typeId = typeId;
+            
+            if (member.typeId !== typeId) { 
+                if (type.duration === 'monthly') { const today = new Date(); const expiry = new Date(today); expiry.setDate(expiry.getDate() + 30); member.subscriptionStartDate = today.toISOString().split('T')[0]; member.subscriptionExpiryDate = expiry.toISOString().split('T')[0]; } 
+                else if (type.duration === 'lifetime') { member.subscriptionStartDate = new Date().toISOString().split('T')[0]; member.subscriptionExpiryDate = 'Lifetime'; } 
+                else { member.subscriptionStartDate = ''; member.subscriptionExpiryDate = ''; } 
+            } 
+        } 
+        alert('✅ Member updated!'); 
+        cancelMemberEdit(); 
+        saveData(); renderMembers(); renderAllCustomers(); clearMemberForm(); 
+    } else { 
+        const code = generateMemberCode(); 
+        const today = new Date(); 
+        const newMember = { id: Date.now(), code, name, phone, email, birthday, typeId, joinDate: today.toISOString().split('T')[0], subscriptionStartDate: type.duration === 'free' ? '' : today.toISOString().split('T')[0], subscriptionExpiryDate: type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : (type.duration === 'lifetime' ? 'Lifetime' : ''), totalSpent: 0, totalPurchases: 0, points: 0 }; 
+        members.push(newMember); 
+        
+        const title = `Membership Fee - ${type.name} (New Join)`; 
+        cart.push({ id: 'MEM_FEE_' + Date.now(), title: title, price: type.price, qty: 1, category: 'Membership', discountPercent: 0, isMembershipFee: true, memberPhone: phone, memberName: name, memberTypeId: typeId, memberAction: 'join' }); 
+
+        saveData(); renderMembers(); renderAllCustomers(); clearMemberForm(); 
+        alert(`✅ Member Created!\n\nCode: ${code}\nType: ${type.name} (Rs. ${type.price})\n\nRedirecting to POS Billing for payment...`); 
+        const posNavBtn = document.querySelector('.nav-item-custom[onclick*="showPage(\'pos\'"]'); 
+        showPage('pos', posNavBtn); 
+        renderCart(); 
+    } 
+}
+
+function editMember(id) { 
+    const member = members.find(m => m.id === id); 
+    if (!member) return; 
+    editingMemberId = id; 
+    document.getElementById('memName').value = member.name; 
+    document.getElementById('memPhone').value = member.phone; 
+    document.getElementById('memEmail').value = member.email || ''; 
+    document.getElementById('memBirthday').value = member.birthday || ''; 
+    
+    // Custom dropdown to prevent Lifetime -> Monthly downgrade
+    const sel = document.getElementById('memType'); 
+    sel.innerHTML = ''; 
+    const currentTypeName = getMemberTypeById(member.typeId).name;
+    membershipTypes.filter(t => t.name !== 'Non-Member').forEach(t => { 
+        if (currentTypeName === 'Lifetime' && t.name === 'Monthly') return; // Hide Monthly if currently Lifetime
+        sel.innerHTML += `<option value="${t.id}">${t.name} (Rs. ${t.price})</option>`; 
+    }); 
+    sel.value = member.typeId; 
+    
+    document.getElementById('memberFormTitle').innerText = '✏️ Edit Member'; 
+    document.getElementById('addMemberBtn').innerHTML = '<i class="bi bi-check-lg"></i>'; 
+    document.getElementById('addMemberBtn').classList.remove('btn-primary'); 
+    document.getElementById('addMemberBtn').classList.add('btn-warning'); 
+}
+
 function cancelMemberEdit() { editingMemberId = null; clearMemberForm(); document.getElementById('memberFormTitle').innerText = 'Add New Member'; document.getElementById('addMemberBtn').innerHTML = '<i class="bi bi-plus-lg"></i>'; document.getElementById('addMemberBtn').classList.remove('btn-warning'); document.getElementById('addMemberBtn').classList.add('btn-primary'); }
 function clearMemberForm() { ['memName','memPhone','memEmail','memBirthday'].forEach(id => document.getElementById(id).value = ''); }
 function deleteMember(id) { if (confirm("Delete this member?")) { members = members.filter(m => m.id !== id); saveData(); renderMembers(); renderAllCustomers(); if (editingMemberId === id) cancelMemberEdit(); } }
@@ -928,7 +1071,93 @@ function calculateTotal() { let subtotal = 0, totalItemDiscount = 0, totalMember
 
 function getPaymentMode() { const selected = document.querySelector('input[name="paymentMode"]:checked'); return selected ? selected.value : 'Cash'; }
 
-function checkout() { if (cart.length === 0) { alert("Cart is empty!"); return; } const currentCustomer = appliedMember || appliedGuest; const memberType = appliedMember ? getMemberTypeById(appliedMember.typeId) : membershipTypes[0]; const isBookCategory = (cat) => cat === 'Books'; let subtotal = 0, totalItemDiscount = 0, totalMemberDiscount = 0, totalPromotionDiscount = 0, totalSpecialRedeemDiscount = 0; cart.forEach(item => { if (item.isMembershipFee) { subtotal += item.price * item.qty; return; } const itemTotal = item.price * item.qty; subtotal += itemTotal; totalItemDiscount += (itemTotal * (item.discountPercent || 0)) / 100; let memberDiscountPercent = 0; if (appliedMember && isMemberActive(appliedMember)) { if (isBookCategory(item.category)) memberDiscountPercent = memberType.bookDiscount; else memberDiscountPercent = memberType.nonBookDiscount; if (memberType.name === 'Lifetime' && appliedPromotion) memberDiscountPercent += memberType.offerExtraDiscount; } totalMemberDiscount += (itemTotal * memberDiscountPercent) / 100; }); const afterItemDiscount = subtotal - totalItemDiscount - totalMemberDiscount; if (appliedPromotion) { if (appliedMember) { const type = getMemberTypeById(appliedMember.typeId); if (type.name === 'Lifetime' && afterItemDiscount >= appliedPromotion.minPurchase) { if (appliedPromotion.type === 'percentage') totalPromotionDiscount = (afterItemDiscount * appliedPromotion.value) / 100; else totalPromotionDiscount = Math.min(appliedPromotion.value, afterItemDiscount); } } else { if (afterItemDiscount >= appliedPromotion.minPurchase) { if (appliedPromotion.type === 'percentage') totalPromotionDiscount = (afterItemDiscount * appliedPromotion.value) / 100; else totalPromotionDiscount = Math.min(appliedPromotion.value, afterItemDiscount); } } } const afterPromotionDiscount = afterItemDiscount - totalPromotionDiscount; if (useSpecialRedeem && redeemedPoints === 100 && !appliedMember) { const booksTotal = cart.filter(item => !item.isMembershipFee && isBookCategory(item.category)).reduce((sum, item) => sum + (item.price * item.qty), 0); totalSpecialRedeemDiscount = (booksTotal * 10) / 100; } const afterSpecialRedeem = afterPromotionDiscount - totalSpecialRedeemDiscount; let pointsDiscountAmount = 0, pointsRedeemed = 0; if (redeemedPoints > 0 && currentCustomer && !useSpecialRedeem) { pointsDiscountAmount = redeemedPoints / memberType.pointsRedeemRate; pointsDiscountAmount = Math.min(pointsDiscountAmount, afterSpecialRedeem); pointsRedeemed = Math.ceil(pointsDiscountAmount * memberType.pointsRedeemRate); } else if (useSpecialRedeem && redeemedPoints === 100) { pointsRedeemed = 100; } const afterPointsDiscount = afterSpecialRedeem - pointsDiscountAmount; const billDiscountPercent = parseFloat(document.getElementById('discountInput').value) || 0; const billDiscountAmount = (afterPointsDiscount * billDiscountPercent) / 100; const grandTotal = afterPointsDiscount - billDiscountAmount; const paymentMode = getPaymentMode(); const membershipItems = cart.filter(item => item.isMembershipFee); membershipItems.forEach(item => { let existingMember = members.find(m => m.phone === item.memberPhone); const type = getMemberTypeById(item.memberTypeId); const today = new Date(); if (item.memberAction === 'join') { if (!existingMember) { const code = generateMemberCode(); const newMember = { id: Date.now(), code, name: item.memberName, phone: item.memberPhone, email: '', birthday: '', typeId: item.memberTypeId, joinDate: today.toISOString().split('T')[0], subscriptionStartDate: today.toISOString().split('T')[0], subscriptionExpiryDate: type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : (type.duration === 'lifetime' ? 'Lifetime' : ''), totalSpent: 0, totalPurchases: 0, points: 0 }; members.push(newMember); } else { existingMember.typeId = item.memberTypeId; existingMember.name = item.memberName; existingMember.subscriptionStartDate = today.toISOString().split('T')[0]; existingMember.subscriptionExpiryDate = type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : (type.duration === 'lifetime' ? 'Lifetime' : ''); } } else if (item.memberAction === 'renew' && existingMember) { existingMember.subscriptionStartDate = today.toISOString().split('T')[0]; existingMember.subscriptionExpiryDate = type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : 'Lifetime'; } }); cart.filter(item => !item.isMembershipFee).forEach(item => { const book = books.find(b => b.id === item.id); if(book) book.stock -= item.qty; }); let pointsEarned = 0; if (currentCustomer) { const productsTotal = cart.filter(i => !i.isMembershipFee).reduce((sum, i) => sum + (i.price * i.qty), 0); pointsEarned = Math.floor(productsTotal / memberType.pointsEarnRate); } let birthdayBonusPoints = 0; if (currentCustomer && memberType.birthdayBonus) { if (isBirthdayToday(currentCustomer)) { birthdayBonusPoints = 50; pointsEarned += birthdayBonusPoints; } } let customerInfo = null; if (appliedMember) { const type = getMemberTypeById(appliedMember.typeId); customerInfo = { id: appliedMember.id, code: appliedMember.code, name: appliedMember.name, phone: appliedMember.phone, typeName: type.name, isMember: true, memberDiscountPercent: type.bookDiscount }; } else if (appliedGuest) { customerInfo = { id: appliedGuest.id, phone: appliedGuest.phone, name: 'Guest Customer', isMember: false }; } const sale = { id: Date.now(), date: new Date().toLocaleString(), items: cart.map(item => ({...item})), subtotal, totalItemDiscount, totalMemberDiscount, customerInfo, promotionInfo: appliedPromotion ? { id: appliedPromotion.id, name: appliedPromotion.name } : null, promotionDiscountAmount: totalPromotionDiscount, specialRedeemDiscount: totalSpecialRedeemDiscount, pointsRedeemed, pointsDiscountAmount, pointsEarned, birthdayBonusPoints, billDiscountPercent, billDiscountAmount, total: grandTotal, paymentMode }; salesHistory.unshift(sale); if (currentCustomer) { if (appliedMember) { const member = members.find(m => m.id === appliedMember.id); if (member) { member.totalSpent = (member.totalSpent || 0) + grandTotal; member.totalPurchases = (member.totalPurchases || 0) + 1; member.points = (member.points || 0) + pointsEarned - pointsRedeemed; } } else if (appliedGuest) { const guest = guestCustomers.find(g => g.id === appliedGuest.id); if (guest) { guest.totalSpent = (guest.totalSpent || 0) + grandTotal; guest.totalPurchases = (guest.totalPurchases || 0) + 1; guest.points = (guest.points || 0) + pointsEarned - pointsRedeemed; } } } showReceipt(sale); cart = []; appliedMember = null; appliedGuest = null; appliedPromotion = null; redeemedPoints = 0; useSpecialRedeem = false; document.getElementById('discountInput').value = 0; document.getElementById('memberCodeInput').value = ''; document.getElementById('appliedMemberInfo').innerHTML = ''; document.getElementById('guestPhoneInput').value = ''; document.getElementById('appliedGuestInfo').innerHTML = ''; document.getElementById('promotionSelect').value = ''; document.getElementById('appliedPromotionInfo').innerHTML = ''; document.getElementById('promotionNotice').innerHTML = ''; document.getElementById('pointsSection').style.display = 'none'; document.getElementById('specialRedeemOption').style.display = 'none'; document.getElementById('specialRedeemCheck').checked = false; document.getElementById('payCash').checked = true; saveData(); renderCart(); renderPOSBooks(); renderInventory(); }
+function checkout() { 
+    if (cart.length === 0) { alert("Cart is empty!"); return; } 
+    const currentCustomer = appliedMember || appliedGuest; 
+    const memberType = appliedMember ? getMemberTypeById(appliedMember.typeId) : membershipTypes[0]; 
+    const isBookCategory = (cat) => cat === 'Books'; 
+    let subtotal = 0, totalItemDiscount = 0, totalMemberDiscount = 0, totalPromotionDiscount = 0, totalSpecialRedeemDiscount = 0; 
+    cart.forEach(item => { 
+        if (item.isMembershipFee) { subtotal += item.price * item.qty; return; } 
+        const itemTotal = item.price * item.qty; subtotal += itemTotal; 
+        totalItemDiscount += (itemTotal * (item.discountPercent || 0)) / 100; 
+        let memberDiscountPercent = 0; 
+        if (appliedMember && isMemberActive(appliedMember)) { if (isBookCategory(item.category)) memberDiscountPercent = memberType.bookDiscount; else memberDiscountPercent = memberType.nonBookDiscount; if (memberType.name === 'Lifetime' && appliedPromotion) memberDiscountPercent += memberType.offerExtraDiscount; } 
+        totalMemberDiscount += (itemTotal * memberDiscountPercent) / 100; 
+    }); 
+    const afterItemDiscount = subtotal - totalItemDiscount - totalMemberDiscount; 
+    if (appliedPromotion) { if (appliedMember) { const type = getMemberTypeById(appliedMember.typeId); if (type.name === 'Lifetime' && afterItemDiscount >= appliedPromotion.minPurchase) { if (appliedPromotion.type === 'percentage') totalPromotionDiscount = (afterItemDiscount * appliedPromotion.value) / 100; else totalPromotionDiscount = Math.min(appliedPromotion.value, afterItemDiscount); } } else { if (afterItemDiscount >= appliedPromotion.minPurchase) { if (appliedPromotion.type === 'percentage') totalPromotionDiscount = (afterItemDiscount * appliedPromotion.value) / 100; else totalPromotionDiscount = Math.min(appliedPromotion.value, afterItemDiscount); } } } 
+    const afterPromotionDiscount = afterItemDiscount - totalPromotionDiscount; 
+    if (useSpecialRedeem && redeemedPoints === 100 && !appliedMember) { const booksTotal = cart.filter(item => !item.isMembershipFee && isBookCategory(item.category)).reduce((sum, item) => sum + (item.price * item.qty), 0); totalSpecialRedeemDiscount = (booksTotal * 10) / 100; } 
+    const afterSpecialRedeem = afterPromotionDiscount - totalSpecialRedeemDiscount; 
+    let pointsDiscountAmount = 0, pointsRedeemed = 0; 
+    if (redeemedPoints > 0 && currentCustomer && !useSpecialRedeem) { pointsDiscountAmount = redeemedPoints / memberType.pointsRedeemRate; pointsDiscountAmount = Math.min(pointsDiscountAmount, afterSpecialRedeem); pointsRedeemed = Math.ceil(pointsDiscountAmount * memberType.pointsRedeemRate); } else if (useSpecialRedeem && redeemedPoints === 100) { pointsRedeemed = 100; } 
+    const afterPointsDiscount = afterSpecialRedeem - pointsDiscountAmount; 
+    const billDiscountPercent = parseFloat(document.getElementById('discountInput').value) || 0; 
+    const billDiscountAmount = (afterPointsDiscount * billDiscountPercent) / 100; 
+    const grandTotal = afterPointsDiscount - billDiscountAmount; 
+    const paymentMode = getPaymentMode(); 
+
+    const membershipItems = cart.filter(item => item.isMembershipFee); 
+    membershipItems.forEach(item => { 
+        let existingMember = members.find(m => m.phone === item.memberPhone); 
+        const type = getMemberTypeById(item.memberTypeId); 
+        const today = new Date(); 
+        if (item.memberAction === 'join') { 
+            if (!existingMember) { 
+                const code = generateMemberCode(); 
+                const newMember = { id: Date.now(), code, name: item.memberName, phone: item.memberPhone, email: '', birthday: '', typeId: item.memberTypeId, joinDate: today.toISOString().split('T')[0], subscriptionStartDate: today.toISOString().split('T')[0], subscriptionExpiryDate: type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : (type.duration === 'lifetime' ? 'Lifetime' : ''), totalSpent: 0, totalPurchases: 0, points: 0 }; 
+                members.push(newMember); 
+            } else { 
+                existingMember.typeId = item.memberTypeId; 
+                existingMember.name = item.memberName; 
+                existingMember.subscriptionStartDate = today.toISOString().split('T')[0]; 
+                existingMember.subscriptionExpiryDate = type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : (type.duration === 'lifetime' ? 'Lifetime' : ''); 
+            } 
+        } else if (item.memberAction === 'renew' && existingMember) { 
+            existingMember.subscriptionStartDate = today.toISOString().split('T')[0]; 
+            existingMember.subscriptionExpiryDate = type.duration === 'monthly' ? (() => { const e = new Date(today); e.setDate(e.getDate() + 30); return e.toISOString().split('T')[0]; })() : 'Lifetime'; 
+        } else if (item.memberAction === 'upgrade' && existingMember) {
+            existingMember.typeId = item.memberTypeId;
+            existingMember.subscriptionStartDate = today.toISOString().split('T')[0];
+            existingMember.subscriptionExpiryDate = 'Lifetime';
+        }
+    }); 
+
+    cart.filter(item => !item.isMembershipFee).forEach(item => { const book = books.find(b => b.id === item.id); if(book) book.stock -= item.qty; }); 
+
+    let pointsEarned = 0; 
+    if (currentCustomer) { const productsTotal = cart.filter(i => !i.isMembershipFee).reduce((sum, i) => sum + (i.price * i.qty), 0); pointsEarned = Math.floor(productsTotal / memberType.pointsEarnRate); } 
+    let birthdayBonusPoints = 0; 
+    if (currentCustomer && memberType.birthdayBonus) { if (isBirthdayToday(currentCustomer)) { birthdayBonusPoints = 50; pointsEarned += birthdayBonusPoints; } } 
+    
+    let customerInfo = null; 
+    if (appliedMember) { const type = getMemberTypeById(appliedMember.typeId); customerInfo = { id: appliedMember.id, code: appliedMember.code, name: appliedMember.name, phone: appliedMember.phone, typeName: type.name, isMember: true, memberDiscountPercent: type.bookDiscount }; } 
+    else if (appliedGuest) { customerInfo = { id: appliedGuest.id, phone: appliedGuest.phone, name: 'Guest Customer', isMember: false }; } 
+    else {
+        // Fallback for Membership Fee only carts (shows Full Name in History)
+        const memItem = cart.find(i => i.isMembershipFee);
+        if (memItem) {
+            const existingMem = members.find(m => m.phone === memItem.memberPhone);
+            customerInfo = {
+                id: existingMem ? existingMem.id : Date.now(),
+                name: memItem.memberName,
+                phone: memItem.memberPhone,
+                isMember: true,
+                typeName: getMemberTypeById(memItem.memberTypeId).name,
+                code: existingMem ? existingMem.code : 'NEW'
+            };
+        }
+    }
+
+    const sale = { id: Date.now(), date: new Date().toLocaleString(), items: cart.map(item => ({...item})), subtotal, totalItemDiscount, totalMemberDiscount, customerInfo, promotionInfo: appliedPromotion ? { id: appliedPromotion.id, name: appliedPromotion.name } : null, promotionDiscountAmount: totalPromotionDiscount, specialRedeemDiscount: totalSpecialRedeemDiscount, pointsRedeemed, pointsDiscountAmount, pointsEarned, birthdayBonusPoints, billDiscountPercent, billDiscountAmount, total: grandTotal, paymentMode }; 
+    salesHistory.unshift(sale); 
+    if (currentCustomer) { if (appliedMember) { const member = members.find(m => m.id === appliedMember.id); if (member) { member.totalSpent = (member.totalSpent || 0) + grandTotal; member.totalPurchases = (member.totalPurchases || 0) + 1; member.points = (member.points || 0) + pointsEarned - pointsRedeemed; } } else if (appliedGuest) { const guest = guestCustomers.find(g => g.id === appliedGuest.id); if (guest) { guest.totalSpent = (guest.totalSpent || 0) + grandTotal; guest.totalPurchases = (guest.totalPurchases || 0) + 1; guest.points = (guest.points || 0) + pointsEarned - pointsRedeemed; } } } 
+    showReceipt(sale); 
+    cart = []; appliedMember = null; appliedGuest = null; appliedPromotion = null; redeemedPoints = 0; useSpecialRedeem = false; 
+    document.getElementById('discountInput').value = 0; document.getElementById('memberCodeInput').value = ''; document.getElementById('appliedMemberInfo').innerHTML = ''; document.getElementById('guestPhoneInput').value = ''; document.getElementById('appliedGuestInfo').innerHTML = ''; document.getElementById('promotionSelect').value = ''; document.getElementById('appliedPromotionInfo').innerHTML = ''; document.getElementById('promotionNotice').innerHTML = ''; document.getElementById('pointsSection').style.display = 'none'; document.getElementById('specialRedeemOption').style.display = 'none'; document.getElementById('specialRedeemCheck').checked = false; document.getElementById('payCash').checked = true; 
+    saveData(); renderCart(); renderPOSBooks(); renderInventory(); 
+}
 
 function showReceipt(sale) { const paymentIcons = { 'Cash': '💵 Cash', 'Card': '💳 Card', 'Fonepay': '📱 Fonepay' }; let html = `<div class="receipt-header"><h4><strong>The Bookshelf</strong></h4><p style="font-size: 11px;">Books, Gifts & More</p><p style="font-size: 11px;"><strong>PAN No: 1234678</strong></p><p style="font-size: 11px; margin-top: 5px;">${sale.date}</p></div>`; if (sale.customerInfo) { if (sale.customerInfo.isMember) html += `<div style="background:#f0f8ff;padding:5px;border-radius:4px;margin-bottom:8px;font-size:11px;"><div><strong>Member:</strong> ${sale.customerInfo.name}</div><div><strong>Code:</strong> ${sale.customerInfo.code}</div><div><strong>Type:</strong> ${sale.customerInfo.typeName}</div></div>`; else html += `<div style="background:#e0f7fa;padding:5px;border-radius:4px;margin-bottom:8px;font-size:11px;"><div><strong>Guest Customer</strong></div><div><strong>Phone:</strong> ${sale.customerInfo.phone}</div></div>`; } html += `<table class="w-100 small" style="font-size: 12px;"><tr style="border-bottom: 1px dashed #000;"><th class="text-start">Item</th><th>Qty</th><th class="text-end">Price</th></tr>`; sale.items.forEach(item => { const itemTotal = item.price * item.qty; const itemDiscAmt = (itemTotal * (item.discountPercent || 0)) / 100; const finalPrice = itemTotal - itemDiscAmt; const titleStyle = item.isMembershipFee ? 'font-weight:bold; color:#856404;' : ''; html += `<tr><td class="text-start" style="${titleStyle}">${item.title}</td><td class="text-center">${item.qty}</td><td class="text-end">Rs. ${finalPrice}</td></tr>`; }); html += `</table><div class="receipt-totals"><div class="row-line"><span>Subtotal:</span><span>Rs. ${sale.subtotal}</span></div>`; if (sale.totalItemDiscount > 0) html += `<div class="row-line" style="color: #d9534f;"><span>Item Discounts:</span><span>- Rs. ${sale.totalItemDiscount}</span></div>`; if (sale.totalMemberDiscount > 0) html += `<div class="row-line" style="color: #0d6efd;"><span>Member Disc:</span><span>- Rs. ${sale.totalMemberDiscount}</span></div>`; if (sale.promotionDiscountAmount > 0) html += `<div class="row-line" style="color: #28a745;"><span>Promo:</span><span>- Rs. ${sale.promotionDiscountAmount}</span></div>`; if (sale.specialRedeemDiscount > 0) html += `<div class="row-line" style="color: #6f42c1;"><span>Special (100pts):</span><span>- Rs. ${sale.specialRedeemDiscount}</span></div>`; if (sale.pointsDiscountAmount > 0) html += `<div class="row-line" style="color: #ffc107;"><span>Points (${sale.pointsRedeemed}):</span><span>- Rs. ${sale.pointsDiscountAmount}</span></div>`; if (sale.billDiscountPercent > 0) html += `<div class="row-line" style="color: #d9534f;"><span>Bill Disc:</span><span>- Rs. ${sale.billDiscountAmount}</span></div>`; html += `<div class="row-line grand-total"><span>Grand Total:</span><span>Rs. ${sale.total}</span></div><div class="row-line" style="margin-top:8px;border-top:1px dashed #000;padding-top:5px;"><span><strong>Payment:</strong></span><span><strong>${paymentIcons[sale.paymentMode] || sale.paymentMode}</strong></span></div>`; if (sale.pointsEarned > 0) html += `<div class="row-line" style="color: #ffc107; margin-top:5px;"><span>Points Earned:</span><span>+${sale.pointsEarned} pts${sale.birthdayBonusPoints > 0 ? ' (incl. ' + sale.birthdayBonusPoints + ' birthday bonus)' : ''}</span></div>`; html += `</div><div class="text-center mt-3" style="font-size: 11px;"><p style="margin: 0;">Thank you for your purchase!</p><p style="margin: 0;">Please visit again.</p></div>`; document.getElementById('receiptContent').innerHTML = html; new bootstrap.Modal(document.getElementById('receiptModal')).show(); }
 
@@ -947,7 +1176,7 @@ function renderExpenses() { const tbody = document.getElementById('expensesTable
 
 // ==================== HISTORY ====================
 function updateHistorySummary() { let grandTotal = 0, cashTotal = 0, cardTotal = 0, fonepayTotal = 0, cashCount = 0, cardCount = 0, fonepayCount = 0; salesHistory.forEach(sale => { grandTotal += sale.total || 0; if (sale.paymentMode === 'Cash') { cashTotal += sale.total; cashCount++; } else if (sale.paymentMode === 'Card') { cardTotal += sale.total; cardCount++; } else if (sale.paymentMode === 'Fonepay') { fonepayTotal += sale.total; fonepayCount++; } }); document.getElementById('historyGrandTotal').innerText = `Rs. ${grandTotal.toLocaleString()}`; document.getElementById('historyTotalCount').innerText = salesHistory.length; document.getElementById('historyCashTotal').innerText = `Rs. ${cashTotal.toLocaleString()}`; document.getElementById('historyCashCount').innerText = cashCount; document.getElementById('historyCardTotal').innerText = `Rs. ${cardTotal.toLocaleString()}`; document.getElementById('historyCardCount').innerText = cardCount; document.getElementById('historyFonepayTotal').innerText = `Rs. ${fonepayTotal.toLocaleString()}`; document.getElementById('historyFonepayCount').innerText = fonepayCount; const footer = document.getElementById('historyTableFooter'); const footerTotal = document.getElementById('historyTableGrandTotal'); if (salesHistory.length > 0) { footer.style.display = 'table-footer-group'; footerTotal.innerText = `Rs. ${grandTotal.toLocaleString()}`; } else footer.style.display = 'none'; document.getElementById('historyBadge').innerText = `${salesHistory.length} sales`; }
-function renderHistory() { const tbody = document.getElementById('historyTable'); tbody.innerHTML = ''; if (salesHistory.length === 0) { tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">No sales yet.</td></tr>'; return; } const payIcons = {'Cash':'💵','Card':'💳','Fonepay':'📱'}; salesHistory.forEach((sale, index) => { const itemsList = sale.items.map(i => `${i.title}(${i.qty})`).join(', '); const memberDiscInfo = sale.totalMemberDiscount > 0 ? `-Rs.${sale.totalMemberDiscount}` : '0'; const promoDiscInfo = sale.promotionDiscountAmount > 0 ? `-Rs.${sale.promotionDiscountAmount}` : '0'; const pointsInfo = `+${sale.pointsEarned || 0}/-${sale.pointsRedeemed || 0}`; const billDiscInfo = sale.billDiscountPercent > 0 ? `${sale.billDiscountPercent}%` : '0%'; const payIcon = payIcons[sale.paymentMode] || ''; let customerDisplay; if (sale.customerInfo && sale.customerInfo.isMember) customerDisplay = `<small><strong>${sale.customerInfo.name}</strong><br><span class="badge bg-primary">${sale.customerInfo.code}</span></small>`; else if (sale.customerInfo) customerDisplay = `<small><strong>Guest</strong><br>📱 ${sale.customerInfo.phone}</small>`; else customerDisplay = '<small class="text-muted">Walk-in</small>'; tbody.innerHTML += `<tr><td>${index + 1}</td><td><small>${sale.date}</small></td><td>${customerDisplay}</td><td><small>${itemsList}</small></td><td>Rs. ${sale.subtotal}</td><td class="text-primary">${memberDiscInfo}</td><td class="text-success">${promoDiscInfo}</td><td class="text-warning">${pointsInfo}</td><td>${billDiscInfo}</td><td>${payIcon} ${sale.paymentMode || 'Cash'}</td><td class="text-end fw-bold text-success">Rs. ${sale.total.toLocaleString()}</td></tr>`; }); }
+function renderHistory() { const tbody = document.getElementById('historyTable'); tbody.innerHTML = ''; if (salesHistory.length === 0) { tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">No sales yet.</td></tr>'; return; } const payIcons = {'Cash':'💵','Card':'💳','Fonepay':'📱'}; salesHistory.forEach((sale, index) => { const itemsList = sale.items.map(i => `${i.title}(${i.qty})`).join(', '); const memberDiscInfo = sale.totalMemberDiscount > 0 ? `-Rs.${sale.totalMemberDiscount}` : '0'; const promoDiscInfo = sale.promotionDiscountAmount > 0 ? `-Rs.${sale.promotionDiscountAmount}` : '0'; const pointsInfo = `+${sale.pointsEarned || 0}/-${sale.pointsRedeemed || 0}`; const billDiscInfo = sale.billDiscountPercent > 0 ? `${sale.billDiscountPercent}%` : '0%'; const payIcon = payIcons[sale.paymentMode] || ''; let customerDisplay; if (sale.customerInfo && sale.customerInfo.isMember) customerDisplay = `<small><strong>${sale.customerInfo.name}</strong><br><span class="badge bg-primary">${sale.customerInfo.code || ''}</span></small>`; else if (sale.customerInfo) customerDisplay = `<small><strong>Guest</strong><br>📱 ${sale.customerInfo.phone}</small>`; else customerDisplay = '<small class="text-muted">Walk-in</small>'; tbody.innerHTML += `<tr><td>${index + 1}</td><td><small>${sale.date}</small></td><td>${customerDisplay}</td><td><small>${itemsList}</small></td><td>Rs. ${sale.subtotal}</td><td class="text-primary">${memberDiscInfo}</td><td class="text-success">${promoDiscInfo}</td><td class="text-warning">${pointsInfo}</td><td>${billDiscInfo}</td><td>${payIcon} ${sale.paymentMode || 'Cash'}</td><td class="text-end fw-bold text-success">Rs. ${sale.total.toLocaleString()}</td></tr>`; }); }
 
 // ==================== DASHBOARD ====================
 function updateDashboard() { const today = new Date().toLocaleDateString(); const todaySales = salesHistory.filter(s => s.date.includes(today)).reduce((sum, s) => sum + s.total, 0); const lowStockCount = books.filter(b => b.stock <= 5).length; const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0); const totalCost = salesHistory.reduce((sum, sale) => sum + sale.items.filter(i => !i.isMembershipFee).reduce((s, item) => { const book = books.find(b => b.id === item.id); return s + ((book && book.cost) ? book.cost * item.qty : 0); }, 0), 0); const totalSales = salesHistory.reduce((sum, s) => sum + s.total, 0); const netProfit = totalSales - totalExpenses - totalCost; const totalPointsEarned = salesHistory.reduce((sum, s) => sum + (s.pointsEarned || 0), 0); document.getElementById('todaySales').innerText = `Rs. ${todaySales}`; document.getElementById('totalBills').innerText = salesHistory.length; document.getElementById('totalProducts').innerText = books.length; document.getElementById('totalCustomers').innerText = members.length + guestCustomers.length; document.getElementById('lowStock').innerText = lowStockCount; document.getElementById('dashExpenses').innerText = `Rs. ${totalExpenses}`; document.getElementById('dashProfit').innerText = `Rs. ${netProfit}`; document.getElementById('totalPointsEarned').innerText = totalPointsEarned; const allCustomers = [...members.map(m => ({...m, isMember: true})), ...guestCustomers.filter(g => g.totalSpent > 0).map(g => ({...g, name: 'Guest: ' + g.phone, isMember: false}))]; const topCustomers = allCustomers.sort((a,b) => (b.totalSpent || 0) - (a.totalSpent || 0)).slice(0, 5); const topList = document.getElementById('topMembersList'); topList.innerHTML = topCustomers.length && topCustomers[0].totalSpent > 0 ? '' : '<p class="text-muted">No customer purchases yet.</p>'; topCustomers.forEach((c, i) => { if (c.totalSpent > 0) { const typeLabel = c.isMember ? getMemberTypeById(c.typeId).name : 'Guest'; topList.innerHTML += `<div class="d-flex justify-content-between mb-2"><span>${i+1}. ${c.name} <small class="text-muted">(${typeLabel})</small></span><span class="badge bg-primary">Rs. ${c.totalSpent}</span></div>`; } }); renderSalesChart(); }
